@@ -1,76 +1,100 @@
-# Flutter Cloud Builder — Full JSON Config + ZIP Auto-Detect
+# Smart X — Flutter Android Project
 
-Aplikasi Flutter Android untuk mengirim source ZIP ke GitHub dan membangun APK lewat GitHub Actions tanpa server backend tambahan.
+This is a Flutter application project (Dart UI) with a **Java** Android host activity. It is not a Java-only Android app and does not use Kotlin for `MainActivity`.
 
-## Fitur
-- Konfigurasi GitHub di `assets/github_config.json`: owner/username, repository, branch, dan token.
-- Memilih ZIP proyek Flutter dari penyimpanan Android.
-- Auto-detect proyek walau struktur ZIP berbeda, misalnya:
-  - `project.zip -> pubspec.yaml` dan `lib/main.dart` di root.
-  - `project.zip -> nama-folder/pubspec.yaml` dan `nama-folder/lib/main.dart`.
-  - `project.zip -> folder-a/folder-b/pubspec.yaml` dan `folder-a/folder-b/lib/main.dart`.
-- Memasang `.github/workflows/build-flutter-apk.yml` ke repository secara otomatis jika belum ada.
-- Workflow memeriksa ZIP dengan aman, mencari proyek Flutter yang valid, lalu menjalankan `flutter pub get` dan `flutter build apk --release --split-per-abi`.
-- Jika file platform Android tidak ada, workflow mencoba membuat kerangka Android dengan `flutter create --platforms=android .`.
-- Pantau build, timer, status, batalkan run, download APK, dan kumpulkan ZIP diagnostik ketika build gagal.
+## Identity
+- App label: `Smart X`
+- Android application ID / namespace: `com.smartx.vinzz`
+- Flutter entry point: `lib/main.dart`
+- Native Android entry point: `android/app/src/main/java/com/smartx/vinzz/MainActivity.java`
 
-## Konfigurasi sebelum build APK aplikasi ini
-Edit `assets/github_config.json`:
+## Project structure
 
-```json
-{
-  "github_owner": "USERNAME_ATAU_ORGANISASI_GITHUB",
-  "github_repo": "NAMA_REPOSITORY",
-  "github_branch": "main",
-  "github_token": "PASTE_GITHUB_TOKEN_HERE"
-}
+```text
+lib/
+  main.dart
+  core/theme.dart
+  screens/home.dart
+  screens/downloader.dart
+  screens/sticker.dart
+  widgets/common.dart
+android/app/src/main/
+  java/com/smartx/vinzz/MainActivity.java
+  res/...
 ```
 
-Isi token dengan GitHub Personal Access Token khusus repository tersebut. Untuk fine-grained token, beri akses minimum yang diperlukan, termasuk Contents read/write, Actions read/write, dan Workflows read/write. Aktifkan GitHub Actions pada repository. Nama izin dapat berbeda sesuai jenis token dan kebijakan organisasi.
+## Dashboard and native integration
+- Real-time clock, Indonesian Gregorian date, Hijri calendar calculation, day progress, midnight countdown, week number, and greeting.
+- Prayer schedule card with Imsak, Subuh, Terbit, Dhuha, Dzuhur, Ashar, Maghrib, and Isya; attempts to refresh from the same prayer API referenced by the supplied HTML, with local fallback times if the service is unavailable.
+- Android battery percentage and charging state, device model, Android version, and active network type are read through the Java `MethodChannel` bridge.
+- Copy device status and Stay On control.
+- Home / Tools / Credits navigation and Downloader / Sticker Maker entry points.
+- TikTok downloader supports URL analysis, keyword search, video/photo results, and audio result where returned by the service.
+- Instagram downloader supports media returned by the source API.
+- Video results include an in-app playback preview (when the media host permits streaming).
+- Video and image downloads are saved to the Smart X Gallery album; audio is saved to `Download/Smart X`.
+- Downloader requests send platform-specific User-Agent and Referer headers, check HTTP status/content type, and show a more specific failure reason when the host rejects a download.
+- Sticker Maker currently provides image selection and save-to-album flow; it does not yet perform automatic background removal or generate a WhatsApp sticker pack.
 
-Lalu build ulang aplikasi Cloud Builder agar konfigurasi JSON ikut dibundel:
+## Build
+
+Requirements: Flutter SDK, Android SDK, and Android SDK Platform 36 (or adjust `compileSdk` / `targetSdk` in `android/app/build.gradle.kts` to the installed platform).
 
 ```bash
 flutter pub get
+flutter build apk --debug
+# or
 flutter build apk --release
 ```
 
-Owner/repository/branch dari JSON digunakan sebagai nilai awal. Kolom di aplikasi tetap bisa diedit untuk sesi berjalan.
+APK output:
+`build/app/outputs/flutter-apk/app-release.apk`
 
-## Cara pakai
-1. Buat repository GitHub kosong atau repository khusus build, lalu aktifkan Actions.
-2. Konfigurasikan `assets/github_config.json`, build APK Cloud Builder, lalu instal APK tersebut.
-3. Pilih ZIP source Flutter dari HP dan tekan Mulai Build APK.
-4. Pantau proses; jika berhasil, unduh APK hasil build. Jika gagal, unduh ZIP diagnostik.
+The project ZIP contains source code, Android Gradle wrapper, and resources. It is **not a precompiled APK**. The build has not been run in this environment because Flutter and Android SDK are not installed here.
 
-## Persyaratan ZIP source
-ZIP harus berisi setidaknya `pubspec.yaml` dan `lib/main.dart` di dalam satu direktori proyek yang sama. Tidak masalah bila direktori itu berada di root ZIP atau dibungkus beberapa folder. ZIP berisi APK saja bukan source Flutter dan tidak dapat dibangun ulang.
-
-## Catatan keamanan dan batasan
-- Token di JSON dalam APK dapat diekstrak oleh siapa pun yang memiliki APK. Walaupun pemakainya hanya satu orang, gunakan fine-grained token untuk satu repository, izin minimum, masa berlaku singkat, dan cabut token bila tidak dibutuhkan lagi. Cara paling aman adalah memasukkan token saat runtime atau memakai backend, bukan membundelnya.
-- Source ZIP diunggah sebagai file ke repository target pada `build-inputs/`. Gunakan repository privat khusus build dan hapus file source setelah selesai jika diperlukan.
-- Batas ZIP upload aplikasi: 24 MB karena menggunakan GitHub Contents API.
-- Build berlangsung di runner GitHub, bukan di HP. APK release yang dihasilkan menggunakan signing debug untuk pengujian; untuk distribusi publik, atur signing release sendiri.
-- Build diagnostik dapat mencakup log dan informasi proyek. Periksa isinya sebelum dibagikan.
+## API notes
+- Prayer schedule API and TikTok/Instagram downloader endpoints are third-party services and may change or become unavailable.
+- YouTube was present as a menu option in the requested flow, but the supplied HTML did not contain a YouTube downloader API implementation. The app therefore does not pretend that YouTube downloads work.
 
 
-## Mengatur token setelah APK dibuild (MT Manager)
+### Android build compatibility fix
 
-1. Build APK Cloud Builder dengan `assets/github_config.json` berisi `github_token` kosong. Jangan commit token asli ke GitHub.
-2. Setelah APK jadi, buat salinan APK dan buka/edit melalui MT Manager.
-3. Masuk ke `assets/flutter_assets/assets/github_config.json` di dalam APK.
-4. Isi nilai `github_token`, simpan JSON valid, lalu sign ulang APK.
-5. Instal APK hasil sign ulang. Jika Android menolak update karena sertifikat berbeda, uninstall versi lama terlebih dahulu (data lokal aplikasi dapat hilang).
-6. Jalankan aplikasi. Token dibaca saat aplikasi mulai; tutup paksa lalu buka kembali jika aplikasi masih berjalan saat APK diganti.
+Android Gradle Plugin is pinned to 8.10.1, Gradle wrapper to 8.11.1, and Kotlin Gradle Plugin to 2.2.0. This provides the Kotlin `compilerOptions` API used by `image_picker_android` 0.8.13+17. The app entry point remains `MainActivity.java`; Kotlin is only a Gradle/plugin build dependency.
 
-Contoh konfigurasi aman untuk commit (tanpa token):
-```json
-{
-  "github_owner": "vinszzr-lang",
-  "github_repo": "telegram-bot-flutter",
-  "github_branch": "main",
-  "github_token": ""
-}
+### Downloader update
+The downloader screen now restores the source HTML video preview, lists TikTok HD/normal/watermarked variants when available, and adds request headers plus response validation to the media download path. Third-party TikTok/Instagram APIs and media hosts remain outside the app's control; a host outage, expired media URL, private post, or platform restriction can still prevent a download.
+
+
+## Build APK hemat kuota (split per ABI)
+
+Jalankan:
+
+```bash
+flutter pub get
+flutter build apk --release --split-per-abi
 ```
 
-**Keamanan:** token yang ditanam di APK bukan rahasia yang aman—siapa pun yang memperoleh APK dapat mengekstraknya. Gunakan fine-grained token dengan akses hanya ke repository yang diperlukan dan masa berlaku singkat. Jangan pernah commit token asli.
+APK akan dibuat terpisah di `build/app/outputs/flutter-apk/`:
+- `app-armeabi-v7a-release.apk` — Android ARM 32-bit
+- `app-arm64-v8a-release.apk` — Android ARM 64-bit (umumnya untuk HP Android modern)
+- `app-x86_64-release.apk` — perangkat/emulator x86 64-bit
+
+Pilih satu APK yang cocok dengan ABI perangkat agar ukuran unduhan lebih kecil. Tidak ada APK universal.
+
+## GitHub Actions: build APK split per ABI
+
+The repository includes `.github/workflows/build.yml`. GitHub Actions requires
+this directory name to be **workflows** (plural) to discover and run workflows.
+A copy is also provided at `.github/workflow/build.yml` (singular) as requested,
+but GitHub will not automatically run the singular-path copy.
+
+Run it from the repository's **Actions** tab using **Build Smart X APK (Split ABI)**,
+or push to `main` / `master`. The workflow runs:
+
+```bash
+flutter pub get
+flutter build apk --release --split-per-abi
+```
+
+The three APK files are uploaded as the `smart-x-release-apks` artifact:
+`arm64-v8a`, `armeabi-v7a`, and `x86_64`.
