@@ -6,16 +6,17 @@ class BrandHeader extends StatelessWidget {
   final String badge;
   const BrandHeader({super.key, this.subtitle = 'HOME DASHBOARD', this.badge = '1 / 3'});
   @override Widget build(BuildContext context) => Row(children: [
-    Container(width: 44, height: 44, decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF9333EA), Color(0xFF6D28D9)]),
-      border: Border.all(color: Colors.white.withOpacity(.16)), boxShadow: [BoxShadow(color: purple.withOpacity(.35), blurRadius: 18, offset: const Offset(0, 5))]),
-      alignment: Alignment.center, child: const Text('X', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white))),
-    const SizedBox(width: 13), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Container(width: 46, height: 46, decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(13), color: const Color(0xFF102B37),
+      border: Border.all(color: cyan.withOpacity(.55)),
+      boxShadow: [BoxShadow(color: cyan.withOpacity(.13), blurRadius: 15)]),
+      alignment: Alignment.center, child: const Text('X', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: cyan))),
+    const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('Smart X', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.3)),
-      Text(subtitle, style: const TextStyle(color: glowPurple, fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 1.35)),
+      Text(subtitle, style: const TextStyle(color: Color(0xFF9FB3C1), fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
     ])),
-    Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), decoration: BoxDecoration(color: const Color(0xFF18122C), borderRadius: BorderRadius.circular(30), border: Border.all(color: purple.withOpacity(.34))),
-      child: Row(children: [Container(width: 7, height: 7, decoration: const BoxDecoration(color: green, shape: BoxShape.circle, boxShadow: [BoxShadow(color: green, blurRadius: 7)])), const SizedBox(width: 7), Text(badge, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white70))]))
+    Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: const Color(0xFF14232D), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white.withOpacity(.10))),
+      child: Row(children: [Container(width: 7, height: 7, decoration: const BoxDecoration(color: green, shape: BoxShape.circle)), const SizedBox(width: 7), Text(badge, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white70))]))
   ]);
 }
 

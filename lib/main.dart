@@ -31,7 +31,7 @@ class _SmartXShellState extends State<SmartXShell> {
     return Scaffold(
       backgroundColor: bg,
       body: Stack(children: [
-        const Positioned.fill(child: CustomPaint(painter: AmbientPainter())),
+        const Positioned.fill(child: ColoredBox(color: bg)),
         SafeArea(
           bottom: false,
           child: PageView(
@@ -45,11 +45,12 @@ class _SmartXShellState extends State<SmartXShell> {
           child: SafeArea(
             top: false,
             child: Center(
-              child: Container(
-                width: 184, height: 58, padding: const EdgeInsets.all(6),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 250, height: 60, padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: const Color(0xE6171227), borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: purple.withOpacity(.32)),
+                  color: const Color(0xE916252F), borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: Colors.white.withOpacity(.12)),
                   boxShadow: [BoxShadow(color: Colors.black.withOpacity(.5), blurRadius: 22, offset: const Offset(0, 8))],
                 ),
                 child: Stack(children: [
@@ -57,17 +58,20 @@ class _SmartXShellState extends State<SmartXShell> {
                     alignment: index == 0 ? Alignment.centerLeft : index == 1 ? Alignment.center : Alignment.centerRight,
                     duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic,
                     child: Container(
-                      width: 52, height: 46,
-                      decoration: BoxDecoration(color: purple.withOpacity(.20), borderRadius: BorderRadius.circular(24), border: Border.all(color: purple.withOpacity(.28))),
+                      width: 78, height: 46,
+                      decoration: BoxDecoration(color: cyan.withOpacity(.12), borderRadius: BorderRadius.circular(24), border: Border.all(color: cyan.withOpacity(.35))),
                     ),
                   ),
                   Row(children: [
-                    _navButton(0, Icons.home_outlined, Icons.home_rounded),
-                    _navButton(1, Icons.grid_view_outlined, Icons.grid_view_rounded),
-                    _navButton(2, Icons.info_outline_rounded, Icons.info_rounded),
+                    _navButton(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
+                    _navButton(1, Icons.grid_view_outlined, Icons.grid_view_rounded, 'Menu'),
+                    _navButton(2, Icons.info_outline_rounded, Icons.info_rounded, 'Info'),
                   ]),
                 ]),
               ),
+              const SizedBox(width: 8),
+              Container(height: 48, padding: const EdgeInsets.symmetric(horizontal: 10), decoration: BoxDecoration(color: const Color(0xE916252F), borderRadius: BorderRadius.circular(26), border: Border.all(color: Colors.white.withOpacity(.12))), child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.monitor_heart_outlined, size: 15, color: green), SizedBox(width: 5), Text('ONLINE', style: TextStyle(color: green, fontSize: 8, fontWeight: FontWeight.w800))])),
+              ]),
             ),
           ),
         ),
@@ -75,10 +79,12 @@ class _SmartXShellState extends State<SmartXShell> {
     );
   }
 
-  Widget _navButton(int i, IconData off, IconData on) => Expanded(
-    child: InkWell(
-      onTap: () => go(i), borderRadius: BorderRadius.circular(24),
-      child: SizedBox(height: 46, child: Icon(index == i ? on : off, color: index == i ? glowPurple : Colors.white54, size: 22)),
+  Widget _navButton(int i, IconData off, IconData on, String label) => Expanded(
+    child: InkWell(onTap: () => go(i), borderRadius: BorderRadius.circular(24),
+      child: SizedBox(height: 46, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(index == i ? on : off, color: index == i ? cyan : Colors.white60, size: 20),
+        if (index == i) ...[const SizedBox(width: 7), Text(label, style: const TextStyle(color: cyan, fontSize: 11, fontWeight: FontWeight.w800))],
+      ])),
     ),
   );
 }
@@ -89,12 +95,8 @@ class AmbientPainter extends CustomPainter {
   const AmbientPainter();
   @override void paint(Canvas canvas,Size size){
     final p=Paint();
-    p.shader=RadialGradient(colors:[purple.withOpacity(.20),purple.withOpacity(0)],radius:.8).createShader(Rect.fromCircle(center:Offset(size.width*.22,0),radius:size.width*.72));canvas.drawRect(Offset.zero&size,p);
-    p.shader=RadialGradient(colors:[const Color(0xFF581C87).withOpacity(.15),Colors.transparent],radius:.8).createShader(Rect.fromCircle(center:Offset(size.width*.9,size.height*.32),radius:size.width*.75));canvas.drawRect(Offset.zero&size,p);
-    p.shader=RadialGradient(colors:[const Color(0xFF7C3AED).withOpacity(.14),Colors.transparent],radius:.8).createShader(Rect.fromCircle(center:Offset(size.width*.5,size.height),radius:size.width*.75));canvas.drawRect(Offset.zero&size,p);
-    p..shader=null..color=Colors.white.withOpacity(.018)..strokeWidth=.5;
-    for(double x=0;x<size.width;x+=28){canvas.drawLine(Offset(x,0),Offset(x,size.height),p);}
-    for(double y=0;y<size.height;y+=28){canvas.drawLine(Offset(0,y),Offset(size.width,y),p);}
+    p.shader=RadialGradient(colors:[cyan.withOpacity(.055),Colors.transparent],radius:.85).createShader(Rect.fromCircle(center:Offset(size.width*.82,0),radius:size.width*.75));canvas.drawRect(Offset.zero&size,p);
+    p.shader=null;
   }
   @override bool shouldRepaint(covariant CustomPainter oldDelegate)=>false;
 }

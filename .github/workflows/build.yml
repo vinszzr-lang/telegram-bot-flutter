@@ -1,4 +1,4 @@
-name: Build Smart X APK (Split ABI)
+name: Build Smart X APK
 
 on:
   workflow_dispatch:
@@ -12,42 +12,35 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Android APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
-
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.38.0'
           channel: stable
           cache: true
-
       - name: Show tool versions
         run: |
           flutter --version
           java -version
-
-      - name: Get Flutter dependencies
+      - name: Get dependencies
         run: flutter pub get
-
-      - name: Build split APKs
-        run: flutter build apk --release --split-per-abi
-
-      - name: Upload split APK artifacts
+      - name: Build release APK
+        run: flutter build apk --release
+      - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: smart-x-release-apks
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
