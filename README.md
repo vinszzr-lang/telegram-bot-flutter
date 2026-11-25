@@ -18,16 +18,16 @@ Memerlukan Flutter stable dan Android SDK.
 
 ```bash
 flutter pub get
-flutter build apk --release
+flutter build apk --release --split-per-abi
 ```
 
-APK universal (dan APK per ABI bila konfigurasi Gradle menghasilkannya) berada di `build/app/outputs/flutter-apk/`.
+Perintah `--split-per-abi` menghasilkan APK terpisah untuk ARM 32-bit (`armeabi-v7a`), ARM 64-bit (`arm64-v8a`), dan x86_64 di `build/app/outputs/flutter-apk/`. Pilih APK yang sesuai dengan arsitektur perangkat; kebanyakan HP Android modern memakai `arm64-v8a`.
 
 ## Build APK melalui GitHub Actions
 1. Buat repository GitHub dan upload seluruh isi folder `SmartX_Flutter_Project`.
 2. Pastikan workflow berada di `.github/workflows/build.yml`.
 3. Buka tab **Actions** lalu jalankan workflow **Build Smart X APK** (atau push ke branch `main`/`master`).
-4. Unduh artifact `smart-x-release-apks` dari hasil workflow.
+4. Unduh artifact `smart-x-release-apks` dari hasil workflow. Isinya APK terpisah per ABI (`armeabi-v7a`, `arm64-v8a`, dan `x86_64`), bukan satu APK universal.
 
 ## Sumber cuaca
 BMKG Open Data: `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=35.05.02.2006`

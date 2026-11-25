@@ -42,8 +42,8 @@ class _HomePageState extends State<HomePage> {
   String? _hijriYearFromApi;
   int stayOn = 0;
   static const String _weatherEndpoint = 'https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=35.05.02.2006';
-  static const DateTime _ramadanStart = DateTime(2027, 2, 8);
-  static const DateTime _ramadanEnd = DateTime(2027, 3, 9);
+  static final DateTime _ramadanStart = DateTime(2027, 2, 8);
+  static final DateTime _ramadanEnd = DateTime(2027, 3, 9);
 
   @override
   void initState() {
