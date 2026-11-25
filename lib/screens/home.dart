@@ -228,9 +228,18 @@ class _HomePageState extends State<HomePage> {
   String get ramadanCountdown => ramadanDays > 0 ? '$ramadanDays Hari Lagi' : ramadanDays == 0 ? 'Mulai Hari Ini' : 'Ramadan Berlangsung';
 
   @override Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(16,14,16,112), children: [
-    const BrandHeader(), const SizedBox(height:14),
+    _homeHeader(), const SizedBox(height:14),
     _hero(), const SizedBox(height:12), _calendar(), const SizedBox(height:12), _ramadanCard(), const SizedBox(height:12), _prayerCard(), const SizedBox(height:12), _deviceCard(),
     const SizedBox(height:16), const Center(child: Text('SMART X • DESIGNED FOR THE NEXT GENERATION', style: TextStyle(color: Colors.white24,fontSize:8,letterSpacing:1.1))),
+  ]);
+
+  Widget _homeHeader() => Row(children:[
+    Container(width:48,height:48,decoration:BoxDecoration(borderRadius:BorderRadius.circular(13),color:const Color(0xFF102B37),border:Border.all(color:cyan.withOpacity(.55)),boxShadow:[BoxShadow(color:cyan.withOpacity(.13),blurRadius:15)]),alignment:Alignment.center,child:const Text('X',style:TextStyle(fontSize:29,fontWeight:FontWeight.w900,color:cyan))),
+    const SizedBox(width:12),
+    const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Smart X',style:TextStyle(fontSize:21,fontWeight:FontWeight.w800,letterSpacing:-.3)),Text('HOME DASHBOARD',style:TextStyle(color:Color(0xFF9FB3C1),fontSize:9,fontWeight:FontWeight.w700,letterSpacing:1.2))])),
+    IconButton(onPressed:()=>showInfo(context,'Notifikasi Smart X'),icon:const Icon(Icons.notifications_none_rounded,color:Colors.white,size:25)),
+    Container(width:1,height:30,color:Colors.white.withOpacity(.12),margin:const EdgeInsets.symmetric(horizontal:7)),
+    Container(width:42,height:42,decoration:BoxDecoration(shape:BoxShape.circle,color:const Color(0xFF12303B),border:Border.all(color:cyan.withOpacity(.25))),alignment:Alignment.center,child:const Text('V',style:TextStyle(color:cyan,fontSize:21,fontWeight:FontWeight.w800))),
   ]);
 
   BoxDecoration _panel({double radius=22, Color border=const Color(0xFF334657)}) => BoxDecoration(
@@ -260,7 +269,7 @@ class _HomePageState extends State<HomePage> {
   ]));
 
   Widget _calendar() => Container(decoration:_panel(),padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Row(children:[const Icon(Icons.calendar_month_rounded,color:cyan,size:18),const SizedBox(width:9),const Expanded(child:Text('Kalender Hijriah & Masehi',style:TextStyle(fontSize:14,fontWeight:FontWeight.w700))),Text('MINGGU KE-$weekOfYear',style:const TextStyle(color:Color(0xFF8DA4B5),fontSize:8,fontWeight:FontWeight.w700))]),
+    Row(children:[const Icon(Icons.calendar_month_rounded,color:cyan,size:18),const SizedBox(width:9),const Expanded(child:Text('Kalender Hijriah & Masehi',style:TextStyle(fontSize:14,fontWeight:FontWeight.w700))),Container(padding:const EdgeInsets.symmetric(horizontal:11,vertical:7),decoration:BoxDecoration(color:const Color(0xFF172532),borderRadius:BorderRadius.circular(22),border:Border.all(color:Colors.white.withOpacity(.10))),child:const Row(children:[Text('Lihat Semua',style:TextStyle(color:Colors.white70,fontSize:9)),SizedBox(width:5),Icon(Icons.arrow_forward_rounded,size:12,color:Colors.white70)]))]),
     const SizedBox(height:13),Row(children:[
       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('KALENDER MASEHI',style:TextStyle(color:Color(0xFF8FA8B9),fontSize:8,fontWeight:FontWeight.w700)),const SizedBox(height:8),Text('${_days[now.weekday%7]}, ${now.day} ${_months[now.month-1]} ${now.year}',style:const TextStyle(fontSize:15,fontWeight:FontWeight.w800)),const SizedBox(height:4),Text(dateText,style:const TextStyle(color:Color(0xFF8FA8B9),fontSize:10))])),
       Container(width:1,height:64,color:Colors.white.withOpacity(.10),margin:const EdgeInsets.symmetric(horizontal:12)),
@@ -291,16 +300,19 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _prayerCard() => Container(decoration:_panel(radius:22,border:const Color(0xFF4A6272)),padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Row(children:[const Icon(Icons.nightlight_round,color:cyan,size:19),const SizedBox(width:9),const Expanded(child:Text('Jadwal Sholat',style:TextStyle(fontSize:15,fontWeight:FontWeight.w800))),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),decoration:BoxDecoration(color:green.withOpacity(.10),borderRadius:BorderRadius.circular(24),border:Border.all(color:green.withOpacity(.35))),child:Text(prayerLoading?'Memuat jadwal':'Berikutnya: ${nextPrayer.name} ${_two(nextPrayer.at.hour)}:${_two(nextPrayer.at.minute)}',style:const TextStyle(color:Color(0xFF8BE2C0),fontSize:8,fontWeight:FontWeight.w700)))]),
-    const SizedBox(height:9),Row(children:[const Icon(Icons.location_on_outlined,color:Color(0xFF91A8B9),size:13),const SizedBox(width:5),Text(city,style:const TextStyle(color:Color(0xFFB4C2CE),fontSize:9,fontWeight:FontWeight.w600)),const Spacer(),Text(dateText,style:const TextStyle(color:Colors.white38,fontSize:8))]),
-    const SizedBox(height:12),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:List.generate(_prayerKeys.length,_prayerItem))),
+    Row(children:[const Icon(Icons.nightlight_round,color:cyan,size:19),const SizedBox(width:9),const Expanded(child:Text('Jadwal Sholat',style:TextStyle(fontSize:15,fontWeight:FontWeight.w800))),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),decoration:BoxDecoration(color:green.withOpacity(.10),borderRadius:BorderRadius.circular(24),border:Border.all(color:green.withOpacity(.35))),child:Row(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.timer_outlined,color:green,size:13),const SizedBox(width:5),Text(prayerLoading?'Memuat jadwal':'Berikutnya: ${nextPrayer.name} ${_two(nextPrayer.at.hour)}:${_two(nextPrayer.at.minute)}',style:const TextStyle(color:Color(0xFF8BE2C0),fontSize:8,fontWeight:FontWeight.w700))]))]),
     const SizedBox(height:12),
-    Container(width:double.infinity,padding:const EdgeInsets.fromLTRB(13,11,13,10),decoration:BoxDecoration(color:const Color(0xFF0D1D29),borderRadius:BorderRadius.circular(16),border:Border.all(color:cyan.withOpacity(.30))),child:Column(children:[
-      Text('MENUJU WAKTU ${nextPrayer.name.toUpperCase()}',style:const TextStyle(color:Color(0xFF83B8C7),fontSize:8,fontWeight:FontWeight.w800,letterSpacing:.8)),
-      const SizedBox(height:4),Text(prayerLoading?'-- : -- : --':prayerCountdown,style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.w800,letterSpacing:1.3,fontFeatures:[FontFeature.tabularFigures()])),
-      const Row(mainAxisAlignment:MainAxisAlignment.center,children:[SizedBox(width:48,child:Text('JAM',textAlign:TextAlign.center,style:TextStyle(color:Colors.white38,fontSize:7))),SizedBox(width:24),SizedBox(width:48,child:Text('MENIT',textAlign:TextAlign.center,style:TextStyle(color:Colors.white38,fontSize:7))),SizedBox(width:24),SizedBox(width:48,child:Text('DETIK',textAlign:TextAlign.center,style:TextStyle(color:Colors.white38,fontSize:7)))]),
-      const SizedBox(height:7),ClipRRect(borderRadius:BorderRadius.circular(5),child:LinearProgressIndicator(value:1-(prayerRemaining.inSeconds%3600)/3600,minHeight:3,backgroundColor:Colors.white.withOpacity(.07),valueColor:const AlwaysStoppedAnimation(cyan))),
-    ])),
+    SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:List.generate(_prayerKeys.length,_prayerItem))),
+    const SizedBox(height:10),
+    Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const SizedBox(height:18),Row(children:[const Icon(Icons.location_on_rounded,color:Color(0xFF91A8B9),size:14),const SizedBox(width:5),Flexible(child:Text('MANGUNAN • UDANAWU',style:const TextStyle(color:Color(0xFFB4C2CE),fontSize:8,fontWeight:FontWeight.w700),overflow:TextOverflow.ellipsis))]),const SizedBox(height:4),Text(dateText,style:const TextStyle(color:Colors.white38,fontSize:8))])),
+      Container(width:150,padding:const EdgeInsets.fromLTRB(10,9,10,8),decoration:BoxDecoration(color:const Color(0xFF0D1D29),borderRadius:BorderRadius.circular(15),border:Border.all(color:cyan.withOpacity(.38)),boxShadow:[BoxShadow(color:cyan.withOpacity(.08),blurRadius:14)]),child:Column(children:[
+        Text('MENUJU ${nextPrayer.name.toUpperCase()}',style:const TextStyle(color:Color(0xFF83B8C7),fontSize:7,fontWeight:FontWeight.w800,letterSpacing:.5)),
+        const SizedBox(height:3),FittedBox(fit:BoxFit.scaleDown,child:Text(prayerLoading?'-- : -- : --':prayerCountdown,style:const TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w800,letterSpacing:1,fontFeatures:[FontFeature.tabularFigures()]))),
+        const Row(mainAxisAlignment:MainAxisAlignment.spaceEvenly,children:[Text('JAM',style:TextStyle(color:Colors.white38,fontSize:6)),Text('MENIT',style:TextStyle(color:Colors.white38,fontSize:6)),Text('DETIK',style:TextStyle(color:Colors.white38,fontSize:6))]),
+        const SizedBox(height:5),ClipRRect(borderRadius:BorderRadius.circular(5),child:LinearProgressIndicator(value:1-(prayerRemaining.inSeconds%3600)/3600,minHeight:3,backgroundColor:Colors.white.withOpacity(.07),valueColor:const AlwaysStoppedAnimation(cyan))),
+      ])),
+    ]),
   ]));
 
   Future<void> _copyStatus() async {
