@@ -19,6 +19,9 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -152,6 +155,15 @@ class MainActivity : AppCompatActivity() {
         chipLatin.isChecked = showLatin
         chipTrans.isChecked = showTrans
         tvArabSizeVal.text = "${arabSizeSp.toInt()}sp"
+
+        val rootView = findViewById<View>(android.R.id.content)
+        ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, insets ->
+            val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            homeHeader.updatePadding(top = sysBars.top + 6)
+            surahHeader.updatePadding(top = sysBars.top + 4)
+            bottomNav.updatePadding(bottom = sysBars.bottom)
+            insets
+        }
     }
 
     private fun setupListeners() {
@@ -195,10 +207,14 @@ class MainActivity : AppCompatActivity() {
         swTrans.isChecked = showTrans
 
         swDark.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putBoolean("dark_mode", checked).apply()
-            AppCompatDelegate.setDefaultNightMode(
-                if (checked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-            )
+            val current = prefs.getBoolean("dark_mode", true)
+            if (current != checked) {
+                prefs.edit().putBoolean("dark_mode", checked).apply()
+                AppCompatDelegate.setDefaultNightMode(
+                    if (checked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+                )
+                recreate()
+            }
         }
         swLatin.setOnCheckedChangeListener { _, checked ->
             showLatin = checked
@@ -234,6 +250,7 @@ class MainActivity : AppCompatActivity() {
         AppCompatDelegate.setDefaultNightMode(
             if (next) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
         )
+        recreate()
     }
 
     private fun changeArabSize(delta: Float) {
@@ -564,9 +581,9 @@ class MainActivity : AppCompatActivity() {
             h.tvArab.text = item.arab
             h.tvArab.setTextSize(TypedValue.COMPLEX_UNIT_SP, (arabSizeSp - 2f).coerceAtLeast(18f))
             h.tvLatin.text = item.latin
-            h.tvLatin.visibility = if (showLatin) View.VISIBLE else View.GONE
+            h.tvLatin.visibility = View.VISIBLE
             h.tvArti.text = item.arti
-            h.tvArti.visibility = if (showTrans) View.VISIBLE else View.GONE
+            h.tvArti.visibility = View.VISIBLE
         }
         override fun getItemCount() = items.size
     }

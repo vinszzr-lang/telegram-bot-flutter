@@ -157,7 +157,8 @@
             android:checkable="true"
             android:checked="true"
             android:text="Latin"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/accent_text"
+            app:checkedIconVisible="false"
             app:chipBackgroundColor="@color/accent_soft"
             app:chipStrokeColor="@color/accent"
             app:chipStrokeWidth="1dp" />
@@ -170,7 +171,8 @@
             android:checkable="true"
             android:checked="true"
             android:text="Terjemahan"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/accent_text"
+            app:checkedIconVisible="false"
             app:chipBackgroundColor="@color/accent_soft"
             app:chipStrokeColor="@color/accent"
             app:chipStrokeWidth="1dp" />
@@ -434,23 +436,27 @@
                         </LinearLayout>
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnArabDec"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="48dp"
                             android:layout_height="40dp"
                             android:layout_marginEnd="6dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:padding="0dp"
-                            android:text="A-" />
+                            android:text="A-"
+                            android:textColor="@color/text_primary"
+                            app:backgroundTint="@color/bg_card_alt" />
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnArabInc"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="48dp"
                             android:layout_height="40dp"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:padding="0dp"
-                            android:text="A+" />
+                            android:text="A+"
+                            android:textColor="@color/text_primary"
+                            app:backgroundTint="@color/bg_card_alt" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -521,10 +527,12 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
+        android:minHeight="68dp"
         android:background="@color/nav_bg"
         app:itemIconTint="@color/nav_item_color"
         app:itemTextColor="@color/nav_item_color"
+        app:itemActiveIndicatorStyle="@null"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />
 </LinearLayout>
