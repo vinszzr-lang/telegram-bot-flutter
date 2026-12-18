@@ -439,10 +439,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun copyAyat(item: AyatItem) {
         val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val text = "${item.arab}
-
-"${item.arti}"
-(QS. ${item.nama}: ${item.no})"
+        val text = "${item.arab}\n\n\"${item.arti}\"\n(QS. ${item.nama}: ${item.no})"
         cb.setPrimaryClip(ClipData.newPlainText("Ayat", text))
         Toast.makeText(this, "Disalin: QS. ${item.nama}: ${item.no}", Toast.LENGTH_SHORT).show()
     }
