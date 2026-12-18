@@ -156,11 +156,14 @@ class MainActivity : AppCompatActivity() {
         chipTrans.isChecked = showTrans
         tvArabSizeVal.text = "${arabSizeSp.toInt()}sp"
 
+        val density = resources.displayMetrics.density
+        val pad10 = (10 * density).toInt()
+        val pad8 = (8 * density).toInt()
         val rootView = findViewById<View>(android.R.id.content)
         ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            homeHeader.updatePadding(top = sysBars.top + 6)
-            surahHeader.updatePadding(top = sysBars.top + 4)
+            homeHeader.updatePadding(top = sysBars.top + pad10, bottom = pad10)
+            surahHeader.updatePadding(top = sysBars.top + pad8, bottom = pad8)
             bottomNav.updatePadding(bottom = sysBars.bottom)
             insets
         }
