@@ -123,6 +123,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var contentFrame: View
     private lateinit var homeDashboard: LinearLayout
     private lateinit var prayerDashboard: LinearLayout
+    private lateinit var kitabDashboard: LinearLayout
+    private lateinit var homePrayerSection: LinearLayout
     private lateinit var tvClock: TextView
     private lateinit var tvDate: TextView
     private lateinit var tvHijri: TextView
@@ -197,7 +199,10 @@ class MainActivity : AppCompatActivity() {
         showLatin = prefs.getBoolean("show_latin", true)
         showTrans = prefs.getBoolean("show_trans", true)
         prayerCity = prefs.getString("prayer_city", "Blitar") ?: "Blitar"
-        prayerAreaLabel = prefs.getString("prayer_area_label", "Kabupaten Blitar") ?: "Kabupaten Blitar"
+        prayerAreaLabel = prefs.getString("prayer_area_label", "Kabupaten Blitar · Jawa Timur") ?: "Kabupaten Blitar · Jawa Timur"
+        if (prayerCity.equals("Blitar", true) && prayerAreaLabel.equals("Kabupaten Blitar", true)) {
+            prayerAreaLabel = "Kabupaten Blitar · Jawa Timur"
+        }
         arabSizeSp = prefs.getFloat("arab_size", 28f)
         bookmarks = prefs.getStringSet("bookmarks", emptySet())?.toMutableSet() ?: mutableSetOf()
 
@@ -230,6 +235,8 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 if (selectedSurah != null) {
                     closeSurah()
+                } else if (currentTab == R.id.nav_settings) {
+                    showTab(R.id.nav_home)
                 } else {
                     finish()
                 }
@@ -269,12 +276,18 @@ class MainActivity : AppCompatActivity() {
         btnThemeTop = findViewById(R.id.btnThemeTop)
         btnSettingsTop = findViewById(R.id.btnSettingsTop)
         contentFrame = findViewById(R.id.contentFrame)
-        homeDashboard = createHomeDashboard()
+        // Build the prayer data view first, then place its rows directly on Home.
         prayerDashboard = createPrayerDashboard()
+        homeDashboard = createHomeDashboard()
         listContainer.addView(homeDashboard, 0, LinearLayout.LayoutParams(-1, -1))
         listContainer.addView(prayerDashboard, 1, LinearLayout.LayoutParams(-1, -1))
+        (prayerRows.parent as? ViewGroup)?.removeView(prayerRows)
+        homePrayerSection.addView(prayerRows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         homeDashboard.visibility = View.GONE
         prayerDashboard.visibility = View.GONE
+        kitabDashboard = createKitabDashboard()
+        listContainer.addView(kitabDashboard, 2, LinearLayout.LayoutParams(-1, -1))
+        kitabDashboard.visibility = View.GONE
 
         chipLatin.isChecked = showLatin
         chipTrans.isChecked = showTrans
@@ -300,7 +313,7 @@ class MainActivity : AppCompatActivity() {
         btnThemeTop.setOnClickListener {
             swDark.isChecked = !swDark.isChecked
         }
-        btnSettingsTop.setOnClickListener { bottomNav.selectedItemId = R.id.nav_settings }
+        btnSettingsTop.setOnClickListener { showTab(if (currentTab == R.id.nav_settings) R.id.nav_home else R.id.nav_settings) }
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
             closeSurah()
         }
@@ -316,7 +329,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<LinearLayout>(R.id.continueCard).setOnClickListener {
             val no = prefs.getInt("last_surah_no", 1)
             val meta = surahIndex.find { it.no == no } ?: surahIndex.firstOrNull()
-            bottomNav.selectedItemId = R.id.nav_quran
             meta?.let { openSurah(it, prefs.getInt("last_surah_ayat", 1)) }
         }
 
@@ -335,6 +347,9 @@ class MainActivity : AppCompatActivity() {
 
         val swLatin = findViewById<MaterialSwitch>(R.id.swLatin)
         val swTrans = findViewById<MaterialSwitch>(R.id.swTrans)
+        findViewById<MaterialButton>(R.id.btnPrayerCitySettings).setOnClickListener { showCitySetupDialog() }
+        findViewById<MaterialButton>(R.id.btnPrayerLocationSettings).setOnClickListener { requestPrayerLocation() }
+        findViewById<TextView>(R.id.tvPrayerLocationSettings).text = prayerAreaLabel
         swDark.isChecked = prefs.getBoolean("dark_mode", true)
         swLatin.isChecked = showLatin
         swTrans.isChecked = showTrans
@@ -412,7 +427,7 @@ class MainActivity : AppCompatActivity() {
                 val direction = if (dx < 0) 1 else -1
                 val nextIdx = idx + direction
                 if (nextIdx in tabOrder.indices) {
-                    animateTabSwipe(direction, tabOrder[nextIdx])
+                    bottomNav.selectedItemId = tabOrder[nextIdx]
                     return true
                 }
                 return false
@@ -712,7 +727,7 @@ class MainActivity : AppCompatActivity() {
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val shortcuts = listOf(
             Triple("Al-Qur’an", "Baca & tadabbur", R.drawable.ic_quran) to R.id.nav_quran,
-            Triple("Jadwal Sholat", "Waktu ibadah", R.drawable.ic_prayer) to R.id.nav_sholat,
+            Triple("Kitab", "Segera hadir", R.drawable.ic_hadis) to R.id.nav_sholat,
             Triple("Doa Harian", "Doa pilihan", R.drawable.ic_doa) to R.id.nav_doa,
             Triple("Hadis Pilihan", "Nasihat Rasul", R.drawable.ic_hadis) to R.id.nav_hadis
         )
@@ -814,18 +829,16 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             background = cardBackground()
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { bottomNav.selectedItemId = R.id.nav_sholat }
         }
+        homePrayerSection = prayerPreview
         val prayerTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         prayerTop.addView(makeLabel("JADWAL SHOLAT", 10f, R.color.accent_text, true), LinearLayout.LayoutParams(0, -2, 1f))
-        prayerTop.addView(makeLabel("LIHAT SEMUA  ›", 10f, R.color.accent_text, true))
+        prayerTop.addView(makeLabel("JADWAL HARI INI", 10f, R.color.text_secondary, true))
         prayerPreview.addView(prayerTop)
         val homePrayerCity = makeLabel("$prayerCity · Waktu ibadah hari ini", 14f, R.color.text_primary, true)
         tvHomePrayerCity = homePrayerCity
         prayerPreview.addView(homePrayerCity, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
-        prayerPreview.addView(makeLabel("Atur kota untuk jadwal yang sesuai lokasimu.", 11f, R.color.text_secondary),
+        prayerPreview.addView(makeLabel("Lokasi jadwal sholat", 11f, R.color.text_secondary),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         val countdownPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -835,8 +848,8 @@ class MainActivity : AppCompatActivity() {
             }
             setPadding(dp(15), dp(13), dp(15), dp(13))
         }
-        countdownPanel.addView(makeRawLabel("◷  WAKTU SHOLAT BERIKUTNYA", 10f, 0xFFD8C18A.toInt(), true))
-        tvHomePrayerCountdown = makeRawLabel("Menyiapkan jadwal…", 17f, 0xFFFFFFFF.toInt(), true)
+        countdownPanel.addView(makeRawLabel("WAKTU SHOLAT BERIKUTNYA", 10f, 0xFFD8C18A.toInt(), true))
+        tvHomePrayerCountdown = makeRawLabel("Jadwal sedang disiapkan…", 18f, 0xFFFFFFFF.toInt(), true)
         countdownPanel.addView(tvHomePrayerCountdown, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         prayerPreview.addView(countdownPanel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(11) })
         content.addView(prayerPreview, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
@@ -896,9 +909,7 @@ class MainActivity : AppCompatActivity() {
                     setOnClickListener {
                         dialog.dismiss()
                         prefs.edit().putInt("last_surah_ayat", ayahNo).apply()
-                        bottomNav.selectedItemId = R.id.nav_quran
                         openSurah(meta, ayahNo)
-                        recyclerView.post { recyclerView.scrollToPosition((ayahNo - 1).coerceAtLeast(0)) }
                     }
                 }
                 row.addView(makeLabel("${meta.nama} · Ayat $ayahNo", 14f, R.color.text_primary, true))
@@ -928,12 +939,6 @@ class MainActivity : AppCompatActivity() {
         header.addView(tvPrayerCity)
         tvPrayerStatus = makeLabel("Memuat jadwal...", 12f, R.color.text_secondary)
         header.addView(tvPrayerStatus, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val change = Button(this).apply { text = "Ganti kota"; setOnClickListener { showCitySetupDialog() } }
-        val locate = Button(this).apply { text = "Pakai lokasi"; setOnClickListener { requestPrayerLocation() } }
-        actions.addView(change, LinearLayout.LayoutParams(0, -2, 1f))
-        actions.addView(locate, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(actions)
         content.addView(header)
         prayerRows = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -945,6 +950,40 @@ class MainActivity : AppCompatActivity() {
         scroll.addView(content)
         outer.addView(scroll, LinearLayout.LayoutParams(-1, -1))
         renderPrayerRows(null)
+        return outer
+    }
+
+    private fun createKitabDashboard(): LinearLayout {
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+        }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            background = cardBackground()
+            setPadding(dp(24), dp(30), dp(24), dp(30))
+        }
+        card.addView(TextView(this).apply {
+            text = "۞"
+            textSize = 58f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent))
+        }, LinearLayout.LayoutParams(-1, -2))
+        card.addView(makeLabel("Perpustakaan Kitab", 21f, R.color.text_primary, true).apply { gravity = android.view.Gravity.CENTER },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        card.addView(makeLabel("Maulid Simtudduror · Barzanji · Ratib", 12f, R.color.text_secondary).apply { gravity = android.view.Gravity.CENTER },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        val coming = makeLabel("COMING SOON", 13f, R.color.accent_text, true).apply {
+            gravity = android.view.Gravity.CENTER
+            background = GradientDrawable().apply { setColor(ContextCompat.getColor(this@MainActivity, R.color.accent_soft)); cornerRadius = dp(18).toFloat() }
+            setPadding(dp(20), dp(10), dp(20), dp(10))
+        }
+        card.addView(coming, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(20) })
+        card.addView(makeLabel("Koleksi bacaan akan hadir pada pembaruan berikutnya.", 12f, R.color.text_secondary).apply { gravity = android.view.Gravity.CENTER },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        outer.addView(card, LinearLayout.LayoutParams(-1, -2))
         return outer
     }
 
@@ -1029,7 +1068,29 @@ class MainActivity : AppCompatActivity() {
             .putBoolean("prayer_city_configured", true).apply()
         if (::tvPrayerCity.isInitialized) tvPrayerCity.text = "Lokasi: $prayerAreaLabel"
         tvHomePrayerCity?.text = "$prayerAreaLabel · Waktu ibadah hari ini"
+        findViewById<TextView>(R.id.tvPrayerLocationSettings).text = prayerAreaLabel
         refreshPrayerSchedule()
+        if (resolvedAreaLabel == null) {
+            ioExecutor.execute {
+                try {
+                    @Suppress("DEPRECATION")
+                    val match = Geocoder(this, Locale("id", "ID")).getFromLocationName("$prayerCity, Indonesia", 1)?.firstOrNull()
+                    val province = match?.adminArea?.takeIf { it.isNotBlank() }
+                    val area = match?.subAdminArea?.takeIf { it.contains("Kabupaten", true) || it.contains("Kota", true) }
+                        ?: match?.locality?.takeIf { it.isNotBlank() }?.let { if (it.contains("Kota", true) || it.contains("Kabupaten", true)) it else "Kota $it" }
+                    if (province != null && area != null) {
+                        val label = "$area · $province"
+                        runOnUiThread {
+                            prayerAreaLabel = label
+                            prefs.edit().putString("prayer_area_label", label).apply()
+                            tvHomePrayerCity?.text = "$label · Waktu ibadah hari ini"
+                            tvPrayerCity.text = "Lokasi: $label"
+                            findViewById<TextView>(R.id.tvPrayerLocationSettings).text = label
+                        }
+                    }
+                } catch (_: Exception) { }
+            }
+        }
     }
 
     private fun requestPrayerLocation() {
@@ -1088,6 +1149,7 @@ class MainActivity : AppCompatActivity() {
                         savePrayerCity(city, prayerAreaLabel)
                         if (::tvPrayerCity.isInitialized) tvPrayerCity.text = "Lokasi: $prayerAreaLabel"
                         tvHomePrayerCity?.text = "$prayerAreaLabel · Waktu ibadah hari ini"
+                        findViewById<TextView>(R.id.tvPrayerLocationSettings).text = prayerAreaLabel
                     } else Toast.makeText(this, "Nama kabupaten/kota tidak ditemukan. Silakan isi manual.", Toast.LENGTH_LONG).show()
                 }
             } catch (_: Exception) {
@@ -1166,11 +1228,8 @@ class MainActivity : AppCompatActivity() {
         }
         val next = upcoming.firstOrNull { it.second.timeInMillis > now.timeInMillis }
             ?: upcoming.first().let { pair -> pair.first to (pair.second.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) } }
-        val diff = (next.second.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
-        val hours = diff / 3_600_000L
-        val minutes = (diff / 60_000L) % 60L
-        val seconds = (diff / 1_000L) % 60L
-        tvHomePrayerCountdown.text = "MENUJU ${next.first.uppercase(Locale("id", "ID"))}\n${hours.toString().padStart(2, '0')} : ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')}\nJAM             MENIT          DETIK"
+        val timeText = SimpleDateFormat("HH:mm", Locale("id", "ID")).format(next.second.time)
+        tvHomePrayerCountdown.text = "${next.first.uppercase(Locale("id", "ID"))}  ·  $timeText"
     }
 
     // Refresh only two minutes after an actual prayer-time entry, not whenever
@@ -1236,7 +1295,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Smoothly transition the content surface without recreating Activities or views. */
+    /** One coordinated transition is shared by taps and horizontal swipes. */
     private fun animateContentTransition(change: () -> Unit) {
         val token = ++contentTransitionToken
         if (!::contentFrame.isInitialized || !contentFrame.isLaidOut || contentFrame.width == 0) {
@@ -1245,21 +1304,20 @@ class MainActivity : AppCompatActivity() {
         }
         contentFrame.animate().cancel()
         contentFrame.animate()
-            .alpha(0.18f)
-            .translationY(dp(9).toFloat())
-            .setDuration(115L)
-            .setInterpolator(AccelerateInterpolator(1.1f))
+            .alpha(0.22f)
+            .translationX(-dp(8).toFloat())
+            .setDuration(105L)
+            .setInterpolator(AccelerateInterpolator(1.15f))
             .withEndAction {
-                // Ignore an older animation if the user taps another destination quickly.
                 if (token != contentTransitionToken) return@withEndAction
                 change()
-                contentFrame.alpha = 0.18f
-                contentFrame.translationY = dp(-7).toFloat()
+                contentFrame.alpha = 0.22f
+                contentFrame.translationX = dp(8).toFloat()
                 contentFrame.animate()
                     .alpha(1f)
-                    .translationY(0f)
-                    .setDuration(235L)
-                    .setInterpolator(DecelerateInterpolator(1.5f))
+                    .translationX(0f)
+                    .setDuration(205L)
+                    .setInterpolator(DecelerateInterpolator(1.65f))
                     .start()
             }
             .start()
@@ -1283,6 +1341,7 @@ class MainActivity : AppCompatActivity() {
         surahNavBar.visibility = View.GONE
         homeDashboard.visibility = View.GONE
         prayerDashboard.visibility = View.GONE
+        kitabDashboard.visibility = View.GONE
         heroContainer.visibility = View.GONE
         searchContainer.visibility = View.GONE
         recyclerView.visibility = View.GONE
@@ -1301,9 +1360,9 @@ class MainActivity : AppCompatActivity() {
                 settingsContainer.visibility = View.VISIBLE
             }
             R.id.nav_sholat -> {
-                tvHeaderTitle.text = "Jadwal Sholat"
-                tvHeaderSub.text = "Waktu ibadah harian"
-                prayerDashboard.visibility = View.VISIBLE
+                tvHeaderTitle.text = "Kitab"
+                tvHeaderSub.text = "Maulid, ratib & bacaan pilihan"
+                kitabDashboard.visibility = View.VISIBLE
             }
             R.id.nav_quran -> {
                 tvHeaderTitle.text = "Al-Qur'an"
@@ -1341,6 +1400,11 @@ class MainActivity : AppCompatActivity() {
     private fun renderSurah(meta: SurahMeta, targetAyah: Int) {
         val safeTargetAyah = targetAyah.coerceIn(1, meta.ayat)
         selectedSurah = meta
+        currentTab = R.id.nav_quran
+        bottomNav.menu.findItem(R.id.nav_quran)?.isChecked = true
+        homeDashboard.visibility = View.GONE
+        prayerDashboard.visibility = View.GONE
+        kitabDashboard.visibility = View.GONE
         if (etSearch.text.isNotEmpty()) etSearch.setText("")
         prefs.edit()
             .putInt("last_surah_no", meta.no)
@@ -1385,7 +1449,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         refreshCurrentList()
-        recyclerView.scrollToPosition(safeTargetAyah - 1)
+        recyclerView.post {
+            (recyclerView.layoutManager as? LinearLayoutManager)
+                ?.scrollToPositionWithOffset((safeTargetAyah - 1).coerceAtLeast(0), dp(12))
+        }
     }
 
     private fun closeSurah() {
@@ -1492,7 +1559,6 @@ class MainActivity : AppCompatActivity() {
                             etSearch.setText("")
                             prefs.edit().putInt("last_surah_ayat", ayah.no).apply()
                             openSurah(meta, ayah.no)
-                            recyclerView.post { recyclerView.scrollToPosition((ayah.no - 1).coerceAtLeast(0)) }
                         }
                     }
                 } else {

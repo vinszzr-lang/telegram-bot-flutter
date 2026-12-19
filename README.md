@@ -27,3 +27,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`.
 - Android 13+ notification permission is requested; prayer reminders are scheduled for 10 minutes before and at each prayer time using the fetched city schedule.
 - Location-derived region labels include the province when provided by Android Geocoder (e.g. Kabupaten Blitar · Jawa Timur).
 - Added a custom emerald-and-gold launcher icon and a dedicated monochrome notification glyph.
+
+
+### Pembaruan 16.3.0
+Jadwal sholat kini tampil di Home, tab terakhir menjadi halaman Kitab Coming Soon, dan pengaturan lokasi dipusatkan di Pengaturan. Perbaikan navigasi Qur'an mencakup pemisahan dashboard dari halaman baca serta pemulihan posisi ayat bookmark.
