@@ -13,4 +13,6 @@
     <color name="nav_bg">#FFFFFF</color>
     <color name="nav_active">#059669</color>
     <color name="nav_inactive">#64748B</color>
+    <color name="chip_inactive_bg">#CBD5E1</color>
+    <color name="chip_inactive_text">#475569</color>
 </resources>

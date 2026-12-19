@@ -11,6 +11,11 @@ import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import kotlin.math.abs
+import androidx.core.content.ContextCompat
+import android.view.MotionEvent
+import android.view.GestureDetector
+import android.content.res.ColorStateList
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -84,6 +89,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var chipLatin: Chip
     private lateinit var chipTrans: Chip
     private lateinit var tvArabSizeVal: TextView
+    private lateinit var btnThemeTop: ImageButton
+    private lateinit var tabSwipeDetector: GestureDetector
+    private val tabOrder = listOf(R.id.nav_quran, R.id.nav_hadis, R.id.nav_doa, R.id.nav_settings)
 
     private val surahIndex = mutableListOf<SurahMeta>()
     private val doaList = mutableListOf<TextCardItem>()
@@ -115,7 +123,33 @@ class MainActivity : AppCompatActivity() {
         loadOfflineData()
         setupListeners()
         updateContinueLabel()
-        showTab(R.id.nav_quran)
+        val lastTab = prefs.getInt("last_tab", R.id.nav_quran)
+        currentTab = lastTab
+        bottomNav.selectedItemId = lastTab
+        showTab(lastTab)
+        updateThemeIcon()
+        updateChipStyles()
+
+        tabSwipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                velocityX: Float,
+                velocityY: Float
+            ): Boolean {
+                if (selectedSurah != null || e1 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (abs(dx) < 120 || abs(dx) <= abs(dy)) return false
+                val idx = tabOrder.indexOf(currentTab).coerceAtLeast(0)
+                val nextIdx = if (dx < 0) idx + 1 else idx - 1
+                if (nextIdx in tabOrder.indices) {
+                    bottomNav.selectedItemId = tabOrder[nextIdx]
+                    return true
+                }
+                return false
+            }
+        })
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -151,6 +185,7 @@ class MainActivity : AppCompatActivity() {
         chipLatin = findViewById(R.id.chipLatin)
         chipTrans = findViewById(R.id.chipTrans)
         tvArabSizeVal = findViewById(R.id.tvArabSizeVal)
+        btnThemeTop = findViewById(R.id.btnThemeTop)
 
         chipLatin.isChecked = showLatin
         chipTrans.isChecked = showTrans
@@ -194,11 +229,13 @@ class MainActivity : AppCompatActivity() {
         chipLatin.setOnCheckedChangeListener { _, checked ->
             showLatin = checked
             prefs.edit().putBoolean("show_latin", showLatin).apply()
+            updateChipStyles()
             refreshCurrentList()
         }
         chipTrans.setOnCheckedChangeListener { _, checked ->
             showTrans = checked
             prefs.edit().putBoolean("show_trans", showTrans).apply()
+            updateChipStyles()
             refreshCurrentList()
         }
 
@@ -212,7 +249,10 @@ class MainActivity : AppCompatActivity() {
         swDark.setOnCheckedChangeListener { _, checked ->
             val current = prefs.getBoolean("dark_mode", true)
             if (current != checked) {
-                prefs.edit().putBoolean("dark_mode", checked).apply()
+                prefs.edit()
+                    .putBoolean("dark_mode", checked)
+                    .putInt("last_tab", currentTab)
+                    .apply()
                 AppCompatDelegate.setDefaultNightMode(
                     if (checked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
                 )
@@ -249,11 +289,40 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleDarkMode() {
         val next = !prefs.getBoolean("dark_mode", true)
-        prefs.edit().putBoolean("dark_mode", next).apply()
+        prefs.edit()
+            .putBoolean("dark_mode", next)
+            .putInt("last_tab", currentTab)
+            .apply()
+        updateThemeIcon()
         AppCompatDelegate.setDefaultNightMode(
             if (next) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
         )
         recreate()
+    }
+
+    private fun updateThemeIcon() {
+        val isDark = prefs.getBoolean("dark_mode", true)
+        btnThemeTop.setImageResource(if (isDark) R.drawable.ic_moon else R.drawable.ic_sun)
+    }
+
+    private fun updateChipStyles() {
+        val activeBg = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.accent))
+        val activeText = ContextCompat.getColor(this, R.color.on_accent)
+        val inactiveBg = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.chip_inactive_bg))
+        val inactiveText = ContextCompat.getColor(this, R.color.chip_inactive_text)
+
+        chipLatin.chipBackgroundColor = if (chipLatin.isChecked) activeBg else inactiveBg
+        chipLatin.setTextColor(if (chipLatin.isChecked) activeText else inactiveText)
+
+        chipTrans.chipBackgroundColor = if (chipTrans.isChecked) activeBg else inactiveBg
+        chipTrans.setTextColor(if (chipTrans.isChecked) activeText else inactiveText)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (selectedSurah == null) {
+            tabSwipeDetector.onTouchEvent(ev)
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     private fun changeArabSize(delta: Float) {
@@ -342,6 +411,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showTab(tabId: Int) {
         currentTab = tabId
+        prefs.edit().putInt("last_tab", tabId).apply()
         homeHeader.visibility = View.VISIBLE
         surahHeader.visibility = View.GONE
         toggleBar.visibility = View.GONE
@@ -435,7 +505,33 @@ class MainActivity : AppCompatActivity() {
 
     private fun closeSurah() {
         selectedSurah = null
-        showTab(R.id.nav_quran)
+        val lastTab = prefs.getInt("last_tab", R.id.nav_quran)
+        currentTab = lastTab
+        bottomNav.selectedItemId = lastTab
+        showTab(lastTab)
+        updateThemeIcon()
+        updateChipStyles()
+
+        tabSwipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                velocityX: Float,
+                velocityY: Float
+            ): Boolean {
+                if (selectedSurah != null || e1 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (abs(dx) < 120 || abs(dx) <= abs(dy)) return false
+                val idx = tabOrder.indexOf(currentTab).coerceAtLeast(0)
+                val nextIdx = if (dx < 0) idx + 1 else idx - 1
+                if (nextIdx in tabOrder.indices) {
+                    bottomNav.selectedItemId = tabOrder[nextIdx]
+                    return true
+                }
+                return false
+            }
+        })
     }
 
     private fun toggleBookmark(surahNo: Int, nama: String, ayatNo: Int) {
