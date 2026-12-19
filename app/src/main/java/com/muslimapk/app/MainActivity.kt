@@ -549,18 +549,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun closeSurah() {
         selectedSurah = null
-        val savedSurahNo = savedInstanceState?.getInt("selected_surah_no", -1) ?: -1
-        val lastTab = savedInstanceState?.getInt("current_tab", -1)?.takeIf { it != -1 }
-            ?: prefs.getInt("last_tab", R.id.nav_quran)
-        currentTab = lastTab
-        bottomNav.selectedItemId = lastTab
-        showTab(lastTab)
-        if (savedSurahNo > 0) {
-            surahIndex.find { it.no == savedSurahNo }?.let { openSurah(it) }
-        }
+        val targetTab = if (currentTab == R.id.nav_settings) R.id.nav_quran else currentTab
+        currentTab = targetTab
+        bottomNav.selectedItemId = targetTab
+        showTab(targetTab)
         updateThemeIcon()
         updateChipStyles()
-        setupSwipeDetector()
     }
 
     private fun toggleBookmark(surahNo: Int, nama: String, ayatNo: Int) {
