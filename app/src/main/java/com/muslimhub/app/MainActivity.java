@@ -1,439 +1,63 @@
 package com.muslimhub.app;
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.graphics.Color;
-import android.graphics.Typeface;
+import android.app.*;
+import android.os.*;
+import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.view.*;
+import android.widget.*;
+import android.text.*;
+import android.content.*;
+import org.json.*;
+import java.net.*;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-
+/** MuslimHub: native Java Quran reader with online fetch + on-device offline cache. */
 public class MainActivity extends Activity {
-    private static final int BG = Color.rgb(5, 19, 14);
-    private static final int PANEL = Color.rgb(13, 34, 26);
-    private static final int PANEL_2 = Color.rgb(17, 43, 33);
-    private static final int GREEN = Color.rgb(25, 185, 133);
-    private static final int MUTED = Color.rgb(137, 158, 149);
-    private static final int WHITE = Color.rgb(231, 239, 235);
+  private static final int BG=0xff06140f, PANEL=0xff10271e, PANEL2=0xff15352a, GREEN=0xff19b982, WHITE=0xffe7f0eb, MUTED=0xff91a69b, GOLD=0xffd9bd72;
+  private final ExecutorService io=Executors.newSingleThreadExecutor();
+  private LinearLayout root, body, nav; private int tab=0; private String city="Blitar"; private boolean latin=true, translation=true;
+  private JSONArray surahs=new JSONArray(); private final ArrayList<JSONObject> duas=new ArrayList<>();
+  private final String[] duaTitles={"Doa sebelum tidur","Doa bangun tidur","Doa masuk kamar mandi","Doa keluar kamar mandi","Doa sebelum wudhu","Doa setelah wudhu","Doa sebelum makan","Doa sesudah makan","Doa keluar rumah","Doa masuk rumah","Doa bepergian","Doa memohon ilmu","Doa untuk kedua orang tua","Doa ketika bercermin","Doa setelah adzan"};
+  private final String[] duaArabic={"بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا","الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ","اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ","غُفْرَانَكَ","بِسْمِ اللَّهِ","أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ","بِسْمِ اللَّهِ","الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مِنَ الْمُسْلِمِينَ","بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ","اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ الْمَوْلَجِ وَخَيْرَ الْمَخْرَجِ","سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ","رَبِّ زِدْنِي عِلْمًا","رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ وَارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا","اللَّهُمَّ كَمَا حَسَّنْتَ خَلْقِي فَحَسِّنْ خُلُقِي","اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ"};
+  private final String[] duaLatin={"Bismikallāhumma amūtu wa aḥyā.","Alḥamdu lillāhilladzī aḥyānā ba‘da mā amātanā wa ilaihin-nusyūr.","Allāhumma innī a‘ūdzu bika minal-khubutsi wal-khabā’its.","Ghufrānak.","Bismillāh.","Asyhadu an lā ilāha illallāhu waḥdahu lā syarīka lah.","Bismillāh.","Alḥamdu lillāhilladzī aṭ‘amanā wa saqānā wa ja‘alanā minal-muslimīn.","Bismillāhi tawakkaltu ‘alallāh, wa lā ḥaula wa lā quwwata illā billāh.","Allāhumma innī as’aluka khairal-maulaji wa khairal-makhraj.","Subḥānalladzī sakhkhara lanā hādzā wa mā kunnā lahū muqrinīn.","Rabbi zidnī ‘ilmā.","Rabbighfir lī wa liwālidayya warḥamhumā kamā rabbayānī ṣaghīrā.","Allāhumma kamā ḥassanta khalqī fa ḥassin khuluqī.","Allāhumma rabba hādzihid-da‘watit-tāmmah."};
+  private final String[] duaMeaning={"Dengan nama-Mu ya Allah, aku mati dan aku hidup.","Segala puji bagi Allah yang menghidupkan kami setelah mematikan kami, dan kepada-Nya kami dibangkitkan.","Ya Allah, aku berlindung kepada-Mu dari godaan setan laki-laki dan perempuan.","Aku memohon ampunan-Mu.","Dengan nama Allah.","Aku bersaksi bahwa tidak ada Tuhan selain Allah Yang Maha Esa, tiada sekutu bagi-Nya.","Dengan nama Allah.","Segala puji bagi Allah yang memberi kami makan, minum, dan menjadikan kami muslim.","Dengan nama Allah, aku bertawakal kepada Allah. Tiada daya dan kekuatan kecuali dengan pertolongan Allah.","Ya Allah, aku memohon kepada-Mu kebaikan tempat masuk dan tempat keluar.","Mahasuci Allah yang telah menundukkan semua ini bagi kami.","Ya Tuhanku, tambahkanlah ilmu kepadaku.","Ya Tuhanku, ampunilah aku dan kedua orang tuaku, sayangilah mereka sebagaimana mereka menyayangiku ketika kecil.","Ya Allah, sebagaimana Engkau telah membaguskan penciptaanku, maka baguskanlah akhlakku.","Ya Allah, Tuhan pemilik seruan yang sempurna ini."};
+  private final String[] duaSource={"HR. Bukhari 6324","HR. Bukhari 6312","HR. Bukhari dan Muslim","HR. Abu Dawud 30","HR. Abu Dawud 101","HR. Muslim 234","HR. Abu Dawud 3767","HR. Abu Dawud 3850","HR. Abu Dawud 5095","HR. Muslim 713","QS. Az-Zukhruf: 13-14","QS. Taha: 114","QS. Nuh: 28 (doa orang tua)","HR. Ahmad 3823","HR. Bukhari 614"};
 
-    private LinearLayout root, header, content, bottom;
-    private int selectedTab = 0;
-    private boolean showLatin = true, showTranslation = true, darkMode = true;
-    private int tasbihCount = 0;
-    private String lastRead = "Al-Fatihah · ayat 1";
+  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);seedDuas();shell();loadSurahs();render();}
+  private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);} private GradientDrawable bg(int c,int stroke,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
+  private TextView tv(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
+  private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;} private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+  private LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w<0?w:dp(w),h<0?h:dp(h));}
+  private void shell(){root=col();root.setBackgroundColor(BG);setContentView(root);LinearLayout head=row();head.setPadding(dp(16),dp(10),dp(16),dp(10));TextView logo=tv("☾",24,GREEN,true);logo.setGravity(Gravity.CENTER);logo.setBackground(bg(PANEL2,0,12));head.addView(logo,lp(42,42));LinearLayout brand=col();brand.setPadding(dp(10),0,0,0);brand.addView(tv("MuslimHub",18,WHITE,true));brand.addView(tv("Al-Qur'an · Salat · Hadis",11,MUTED,false));head.addView(brand,new LinearLayout.LayoutParams(0,-2,1));TextView setting=tv("⚙",23,MUTED,true);setting.setGravity(Gravity.CENTER);setting.setOnClickListener(v->settings());head.addView(setting,lp(40,42));root.addView(head,lp(-1,64));View line=new View(this);line.setBackgroundColor(0xff203c30);root.addView(line,lp(-1,1));ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);body=col();body.setPadding(dp(16),dp(14),dp(16),dp(18));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));nav=row();nav.setPadding(dp(4),dp(6),dp(4),dp(6));nav.setBackgroundColor(0xff081b13);root.addView(nav,lp(-1,62));}
+  private void seedDuas(){for(int i=0;i<duaTitles.length;i++){JSONObject o=new JSONObject();try{o.put("title",duaTitles[i]);o.put("arabic",duaArabic[i]);o.put("latin",duaLatin[i]);o.put("meaning",duaMeaning[i]);o.put("source",duaSource[i]);}catch(Exception ignored){}duas.add(o);}}
+  private void title(String a,String b){body.addView(tv(a,21,WHITE,true),lp(-1,30));if(b!=null)body.addView(tv(b,12,MUTED,false),lp(-1,24));space(10);} private void space(int h){body.addView(new View(this),lp(1,h));}
+  private LinearLayout card(){LinearLayout c=col();c.setPadding(dp(14),dp(12),dp(14),dp(12));c.setBackground(bg(PANEL,0xff203f31,17));LinearLayout.LayoutParams p=lp(-1,-2);p.bottomMargin=dp(9);body.addView(c,p);return c;}
+  private void render(){body.removeAllViews();if(tab==0)quranHome();else if(tab==1)prayer();else if(tab==2)hadith();else if(tab==3)duaPage();else more();drawNav();}
+  private void quranHome(){title("Al-Qur'an","114 surah · teks Arab dan terjemahan Indonesia · cache offline");LinearLayout resume=card();resume.addView(tv("Lanjut membaca",12,MUTED,false));resume.addView(tv("Pilih surah untuk mulai membaca",15,WHITE,true));final LinearLayout list=col();TextView download=tv("↓  Unduh seluruh 114 surah untuk dibaca offline",13,WHITE,true);download.setGravity(Gravity.CENTER);download.setBackground(bg(PANEL2,0xff28533f,14));body.addView(download,lp(-1,46));LinearLayout.LayoutParams dm=(LinearLayout.LayoutParams)download.getLayoutParams();dm.bottomMargin=dp(10);download.setLayoutParams(dm);download.setOnClickListener(v->downloadAllQuran());EditText search=search("Cari nama surah...");body.addView(search,lp(-1,48));body.addView(list);populateSurahList(list,"");search.addTextChangedListener(watch(s->populateSurahList(list,s)));}
+  private EditText search(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(14);e.setTextColor(WHITE);e.setHintTextColor(MUTED);e.setHint("⌕  "+hint);e.setPadding(dp(14),0,dp(14),0);e.setBackground(bg(PANEL,0xff244535,14));return e;}
+  private interface Change{void run(String s);} private TextWatcher watch(Change c){return new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){c.run(s.toString());}public void afterTextChanged(Editable e){}};}
+  private void populateSurahList(LinearLayout list,String q){list.removeAllViews();if(surahs.length()==0){TextView wait=tv("Memuat daftar surah…",13,MUTED,false);list.addView(wait);return;}for(int i=0;i<surahs.length();i++){JSONObject s=surahs.optJSONObject(i);if(s==null)continue;String name=s.optString("englishName","Surah "+(i+1));if(!name.toLowerCase().contains(q.toLowerCase())&&!String.valueOf(i+1).contains(q))continue;final int n=i+1;LinearLayout c=row();c.setPadding(dp(11),dp(9),dp(11),dp(9));c.setBackground(bg(PANEL,0xff203f31,14));LinearLayout.LayoutParams p=lp(-1,61);p.bottomMargin=dp(7);list.addView(c,p);TextView num=tv(String.valueOf(n),14,GREEN,true);num.setGravity(Gravity.CENTER);num.setBackground(bg(PANEL2,0xff28533f,10));c.addView(num,lp(38,38));LinearLayout info=col();info.setPadding(dp(11),0,0,0);info.addView(tv(name,14,WHITE,true));info.addView(tv(s.optString("name","" )+" · "+s.optInt("numberOfAyahs",0)+" ayat · "+s.optString("revelationType",""),11,MUTED,false));c.addView(info,new LinearLayout.LayoutParams(0,-2,1));c.addView(tv(s.optString("name",""),18,GOLD,false));c.setOnClickListener(v->openSurah(n,name));}}
+  private void loadSurahs(){String cached=prefs().getString("surah_list",null);if(cached!=null)try{surahs=new JSONArray(cached);}catch(Exception ignored){}io.execute(()->{try{JSONObject r=get("https://api.alquran.cloud/v1/surah");JSONArray a=r.getJSONObject("data").getJSONArray("surahs");prefs().edit().putString("surah_list",a.toString()).apply();runOnUiThread(()->{surahs=a;if(tab==0)render();});}catch(Exception e){runOnUiThread(()->{if(surahs.length()==0)toast("Gagal memuat daftar surah. Periksa internet.");});}});}
 
-    private final String[] surahs = {
-        "Al-Fatihah","Al-Baqarah","Ali 'Imran","An-Nisa'","Al-Ma'idah","Al-An'am","Al-A'raf","Al-Anfal","At-Taubah","Yunus",
-        "Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra'","Al-Kahf","Maryam","Ta-Ha",
-        "Al-Anbiya'","Al-Hajj","Al-Mu'minun","An-Nur","Al-Furqan","Asy-Syu'ara'","An-Naml","Al-Qasas","Al-'Ankabut","Ar-Rum",
-        "Luqman","As-Sajdah","Al-Ahzab","Saba'","Fatir","Ya-Sin","As-Saffat","Sad","Az-Zumar","Ghafir",
-        "Fussilat","Asy-Syura","Az-Zukhruf","Ad-Dukhan","Al-Jasiyah","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf",
-        "Az-Zariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqi'ah","Al-Hadid","Al-Mujadilah","Al-Hasyr","Al-Mumtahanah",
-        "As-Saff","Al-Jumu'ah","Al-Munafiqun","At-Taghabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqah","Al-Ma'arij",
-        "Nuh","Al-Jinn","Al-Muzzammil","Al-Muddassir","Al-Qiyamah","Al-Insan","Al-Mursalat","An-Naba'","An-Nazi'at","'Abasa",
-        "At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Insyiqaq","Al-Buruj","At-Tariq","Al-A'la","Al-Ghasyiyah","Al-Fajr","Al-Balad",
-        "Asy-Syams","Al-Lail","Ad-Duha","Asy-Syarh","At-Tin","Al-'Alaq","Al-Qadr","Al-Bayyinah","Az-Zalzalah","Al-'Adiyat",
-        "Al-Qari'ah","At-Takasur","Al-'Asr","Al-Humazah","Al-Fil","Quraisy","Al-Ma'un","Al-Kausar","Al-Kafirun","An-Nasr",
-        "Al-Lahab","Al-Ikhlas","Al-Falaq","An-Nas"
-    };
-    private final String[] doaNames = {
-        "Doa Sebelum Tidur","Doa Bangun Tidur","Doa Masuk Kamar Mandi","Doa Keluar Kamar Mandi",
-        "Doa Sebelum Wudhu","Doa Setelah Wudhu","Doa Sebelum Makan","Doa Sesudah Makan",
-        "Doa Keluar Rumah","Doa Masuk Rumah","Doa Bepergian","Doa Memohon Ilmu"
-    };
-    private final String[] hadithNames = {
-        "Keutamaan niat dalam amal","Menjaga kebersihan","Berbuat baik kepada tetangga",
-        "Keutamaan menuntut ilmu","Larangan marah","Senyum adalah sedekah"
-    };
-
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
-        getWindow().getDecorView().setSystemUiVisibility(0);
-        buildShell();
-        render();
-    }
-
-    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
-
-    private GradientDrawable shape(int color, int stroke, int radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(radius));
-        if (stroke != 0) d.setStroke(dp(1), stroke);
-        return d;
-    }
-
-    private TextView text(String value, int size, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(value);
-        t.setTextSize(size);
-        t.setTextColor(color);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        return t;
-    }
-
-    private LinearLayout column() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        return l;
-    }
-
-    private LinearLayout row() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.HORIZONTAL);
-        l.setGravity(Gravity.CENTER_VERTICAL);
-        return l;
-    }
-
-    private LinearLayout.LayoutParams lp(int w, int h) {
-        return new LinearLayout.LayoutParams(w < 0 ? w : dp(w), h < 0 ? h : dp(h));
-    }
-
-    private void buildShell() {
-        root = column();
-        root.setBackgroundColor(BG);
-        setContentView(root);
-
-        header = row();
-        header.setPadding(dp(16), dp(12), dp(16), dp(12));
-        header.setBackgroundColor(BG);
-        TextView logo = text("☾", 24, GREEN, true);
-        logo.setGravity(Gravity.CENTER);
-        logo.setBackground(shape(PANEL_2, 0, 12));
-        header.addView(logo, lp(42, 42));
-
-        LinearLayout titleBox = column();
-        titleBox.setPadding(dp(10), 0, 0, 0);
-        titleBox.addView(text("MuslimHub", 18, WHITE, true));
-        titleBox.addView(text("Al-Qur'an · Salat · Hadis", 11, MUTED, false));
-        header.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView bookmark = text("♧", 23, MUTED, false);
-        bookmark.setGravity(Gravity.CENTER);
-        header.addView(bookmark, lp(38, 42));
-        TextView settings = text("⚙", 22, MUTED, false);
-        settings.setGravity(Gravity.CENTER);
-        settings.setOnClickListener(v -> showSettings());
-        header.addView(settings, lp(38, 42));
-        root.addView(header, lp(-1, 66));
-
-        View line = new View(this);
-        line.setBackgroundColor(Color.rgb(24, 48, 39));
-        root.addView(line, lp(-1, 1));
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
-        content = column();
-        content.setPadding(dp(16), dp(14), dp(16), dp(18));
-        scroll.addView(content);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-
-        bottom = row();
-        bottom.setPadding(dp(4), dp(7), dp(4), dp(7));
-        bottom.setBackgroundColor(Color.rgb(7, 25, 18));
-        root.addView(bottom, lp(-1, 64));
-    }
-
-    private void render() {
-        content.removeAllViews();
-        if (selectedTab == 0) renderQuran();
-        else if (selectedTab == 1) renderPrayer();
-        else if (selectedTab == 2) renderHadith();
-        else if (selectedTab == 3) renderDoa();
-        else renderMore();
-        renderBottom();
-    }
-
-    private void heading(String title, String subtitle) {
-        content.addView(text(title, 21, WHITE, true), lp(-1, 30));
-        if (subtitle != null) {
-            TextView sub = text(subtitle, 12, MUTED, false);
-            content.addView(sub, lp(-1, 23));
-        }
-        space(12);
-    }
-
-    private void space(int h) {
-        View v = new View(this);
-        content.addView(v, lp(1, h));
-    }
-
-    private LinearLayout card() {
-        LinearLayout c = column();
-        c.setPadding(dp(14), dp(12), dp(14), dp(12));
-        c.setBackground(shape(PANEL, Color.rgb(29, 57, 45), 18));
-        LinearLayout.LayoutParams params = lp(-1, -2);
-        params.bottomMargin = dp(9);
-        content.addView(c, params);
-        return c;
-    }
-
-    private void addSearch(String hint, java.util.function.Consumer<String> onChange) {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setTextSize(14);
-        input.setTextColor(WHITE);
-        input.setHintTextColor(MUTED);
-        input.setHint("⌕   " + hint);
-        input.setPadding(dp(14), 0, dp(14), 0);
-        input.setBackground(shape(PANEL, Color.rgb(29, 57, 45), 15));
-        content.addView(input, lp(-1, 48));
-        space(12);
-        input.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int count, int after) {}
-            public void onTextChanged(CharSequence s, int st, int before, int count) { onChange.accept(s.toString()); }
-            public void afterTextChanged(Editable e) {}
-        });
-    }
-
-    private void renderQuran() {
-        LinearLayout hero = card();
-        hero.setBackground(shape(Color.rgb(20, 48, 35), Color.rgb(29, 67, 48), 20));
-        hero.addView(text("10 Rajab 1448 H", 13, Color.rgb(218, 190, 105), true));
-        hero.addView(text("Sabtu, 19 Desember 2026", 12, MUTED, false));
-        spaceInside(hero, 12);
-        hero.addView(text("Salat berikutnya · Subuh", 12, MUTED, false));
-        hero.addView(text("03:47", 31, WHITE, true));
-        hero.addView(text("Jadwal demo offline · atur lokasi dan metode", 11, GREEN, true));
-
-        LinearLayout resume = card();
-        resume.setOrientation(LinearLayout.HORIZONTAL);
-        resume.addView(text("▣", 23, GREEN, true), lp(38, 40));
-        LinearLayout rtext = column();
-        rtext.setPadding(dp(10), 0, 0, 0);
-        rtext.addView(text("Lanjut membaca", 12, MUTED, false));
-        rtext.addView(text(lastRead, 15, WHITE, true));
-        resume.addView(rtext, new LinearLayout.LayoutParams(0, -2, 1));
-        resume.setOnClickListener(v -> openReader("Al-Fatihah"));
-
-        TextView section = text("Al-Qur'an                                      114 surah", 15, WHITE, true);
-        content.addView(section, lp(-1, 36));
-        final LinearLayout list = column();
-        addSearch("Cari surat...", q -> {
-            list.removeAllViews();
-            for (int i=0; i<surahs.length; i++) {
-                final int n = i;
-                if (surahs[i].toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT)) || String.valueOf(i+1).contains(q)) {
-                    addSurahCard(list, n);
-                }
-            }
-        });
-        content.addView(list);
-        for (int i=0; i<surahs.length; i++) addSurahCard(list, i);
-    }
-
-    private void spaceInside(LinearLayout box, int h) {
-        View v = new View(this);
-        box.addView(v, lp(1,h));
-    }
-
-    private void addSurahCard(LinearLayout parent, int index) {
-        LinearLayout c = row();
-        c.setPadding(dp(12), dp(10), dp(12), dp(10));
-        c.setBackground(shape(PANEL, Color.rgb(24, 52, 41), 15));
-        LinearLayout.LayoutParams cp = lp(-1, 62);
-        cp.bottomMargin = dp(8);
-        parent.addView(c, cp);
-        TextView number = text(String.valueOf(index+1), 14, GREEN, true);
-        number.setGravity(Gravity.CENTER);
-        number.setBackground(shape(PANEL_2, Color.rgb(29, 78, 57), 12));
-        c.addView(number, lp(38, 38));
-        LinearLayout info = column();
-        info.setPadding(dp(12), 0, 0, 0);
-        info.addView(text(surahs[index], 14, WHITE, true));
-        info.addView(text(index == 0 ? "Pembukaan · 7 ayat · Makkiyah" : "Surah · " + (index == 1 ? "286" : "ayat") + " · " + (index < 5 ? "Madaniyah" : "Makkiyah"), 11, MUTED, false));
-        c.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
-        c.addView(text("سورة", 18, Color.rgb(218, 190, 105), false));
-        c.setOnClickListener(v -> openReader(surahs[index]));
-    }
-
-    private void openReader(String surah) {
-        lastRead = surah + " · ayat 1";
-        new AlertDialog.Builder(this)
-            .setTitle(surah)
-            .setMessage("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\\n\\nAl-Qur'an adalah petunjuk bagi orang-orang yang bertakwa.\\n\\nTampilan ini merupakan contoh pembaca. Dataset teks ayat lengkap dan terjemahan terverifikasi belum disertakan.")
-            .setPositiveButton("Tutup", (d,w) -> render())
-            .setNeutralButton("Pengaturan ayat", (d,w) -> {
-                showReaderOptions();
-            }).show();
-    }
-
-    private void showReaderOptions() {
-        String[] opts = {"Tampilkan/sembunyikan latin", "Tampilkan/sembunyikan terjemahan"};
-        new AlertDialog.Builder(this).setTitle("Tampilan bacaan")
-            .setItems(opts, (d, which) -> {
-                if (which == 0) showLatin = !showLatin; else showTranslation = !showTranslation;
-                Toast.makeText(this, "Preferensi bacaan diperbarui", Toast.LENGTH_SHORT).show();
-            }).show();
-    }
-
-    private void renderPrayer() {
-        heading("Jadwal Salat", "Perkiraan offline · pilih lokasi untuk jadwal yang sesuai");
-        LinearLayout hero = card();
-        hero.setBackground(shape(Color.rgb(20, 48, 35), Color.rgb(29, 67, 48), 20));
-        hero.addView(text("10 Rajab 1448 H", 13, Color.rgb(218, 190, 105), true));
-        hero.addView(text("Subuh berikutnya", 13, MUTED, false));
-        hero.addView(text("03:47", 32, WHITE, true));
-        hero.addView(text("Jadwal contoh · bukan acuan waktu ibadah", 11, GREEN, true));
-        String[][] times = {{"Imsak","03:35"},{"Subuh","03:47"},{"Terbit","05:11"},{"Dhuha","05:40"},{"Dzuhur","11:31"},{"Ashar","14:58"},{"Maghrib","17:48"},{"Isya","19:05"}};
-        for (String[] item : times) {
-            LinearLayout c = card();
-            c.setOrientation(LinearLayout.HORIZONTAL);
-            c.addView(text("◷   " + item[0], 15, WHITE, true), new LinearLayout.LayoutParams(0, dp(28), 1));
-            c.addView(text(item[1], 16, WHITE, true));
-        }
-        LinearLayout actions = row();
-        addActionButton(actions, "Lokasi GPS", () -> Toast.makeText(this, "Izin lokasi dan integrasi GPS akan ditambahkan pada tahap berikutnya.", Toast.LENGTH_LONG).show());
-        addActionButton(actions, "Metode", () -> new AlertDialog.Builder(this).setTitle("Metode perhitungan").setItems(new String[]{"Kemenag RI","MWL","ISNA"}, (d,w)->Toast.makeText(this,"Metode dipilih",Toast.LENGTH_SHORT).show()).show());
-        content.addView(actions, lp(-1, 48));
-    }
-
-    private void addActionButton(LinearLayout parent, String label, Runnable action) {
-        TextView b = text(label, 12, WHITE, true);
-        b.setGravity(Gravity.CENTER);
-        b.setBackground(shape(PANEL_2, 0, 14));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(42), 1);
-        p.setMargins(dp(3), 0, dp(3), 0);
-        parent.addView(b, p);
-        b.setOnClickListener(v -> action.run());
-    }
-
-    private void renderHadith() {
-        heading("Ensiklopedia Hadis", "Koleksi contoh · data hadis terverifikasi perlu ditambahkan");
-        final LinearLayout list = column();
-        addSearch("Cari hadis (min. 3 huruf)...", q -> {
-            list.removeAllViews();
-            for (int i=0; i<hadithNames.length; i++) if (hadithNames[i].toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT))) addHadithCard(list, i);
-        });
-        content.addView(list);
-        for (int i=0; i<hadithNames.length; i++) addHadithCard(list, i);
-    }
-
-    private void addHadithCard(LinearLayout parent, int i) {
-        LinearLayout c = column();
-        c.setPadding(0, dp(12), 0, dp(14));
-        parent.addView(c, lp(-1, -2));
-        c.addView(text("HADIS CONTOH #" + (i+1), 11, GREEN, true));
-        TextView arab = text("إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ", 23, WHITE, false);
-        arab.setGravity(Gravity.RIGHT);
-        arab.setPadding(0, dp(8), 0, dp(8));
-        c.addView(arab, lp(-1, -2));
-        c.addView(text(hadithNames[i], 14, WHITE, true));
-        c.addView(text("Teks dan takhrij hadis lengkap belum dimasukkan. Cantumkan kitab, nomor, derajat, dan sumber terverifikasi sebelum publikasi.", 12, MUTED, false));
-        View line = new View(this); line.setBackgroundColor(Color.rgb(27, 52, 42));
-        LinearLayout.LayoutParams p = lp(-1,1); p.topMargin=dp(12); c.addView(line,p);
-    }
-
-    private void renderDoa() {
-        heading("Doa & Dzikir", "Kumpulan contoh doa · dapat digunakan offline");
-        final LinearLayout list = column();
-        addSearch("Cari doa...", q -> {
-            list.removeAllViews();
-            for (int i=0; i<doaNames.length; i++) if (doaNames[i].toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT))) addDoaCard(list, i);
-        });
-        content.addView(list);
-        for (int i=0; i<doaNames.length; i++) addDoaCard(list, i);
-    }
-
-    private void addDoaCard(LinearLayout parent, int i) {
-        LinearLayout c = row();
-        c.setPadding(dp(12), dp(10), dp(12), dp(10));
-        c.setBackground(shape(PANEL, Color.rgb(24,52,41), 15));
-        LinearLayout.LayoutParams p = lp(-1, 66); p.bottomMargin=dp(8); parent.addView(c,p);
-        TextView star = text("☆", 22, GREEN, true); star.setGravity(Gravity.CENTER);
-        c.addView(star, lp(36,40));
-        LinearLayout info = column(); info.setPadding(dp(10),0,0,0);
-        info.addView(text(doaNames[i], 14, WHITE, true));
-        info.addView(text("Arab · latin · terjemahan · sumber", 11, MUTED, false));
-        c.addView(info, new LinearLayout.LayoutParams(0,-2,1));
-        c.addView(text("›", 25, WHITE, false));
-        star.setOnClickListener(v -> { star.setText("★"); Toast.makeText(this,"Ditambahkan ke favorit (demo)",Toast.LENGTH_SHORT).show(); });
-        c.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(doaNames[i]).setMessage("بِسْمِ اللَّهِ\\n\\nTeks doa lengkap, transliterasi, terjemahan, dan rujukan perlu dilengkapi dari sumber tepercaya.").setPositiveButton("Tutup",null).show());
-    }
-
-    private void renderMore() {
-        heading("Lainnya", "Fitur pendukung ibadah");
-        String[][] items = {
-            {"◎","Dzikir & Tasbih","Target 33x · " + tasbihCount + " putaran"},
-            {"☆","Asmaul Husna","99 nama Allah"},
-            {"◉","Arah Kiblat","Kompas dan arah Ka'bah"},
-            {"▦","Kalender Hijriah","Konversi tanggal"},
-            {"♧","Ayat Tersimpan","Bookmark bacaan"},
-            {"⚙","Pengaturan","Tema, font, metode"},
-            {"ⓘ","Tentang & Sumber Data","Informasi aplikasi"}
-        };
-        for (int i=0;i<items.length;i++) {
-            final int index=i;
-            LinearLayout c=card(); c.setOrientation(LinearLayout.HORIZONTAL);
-            TextView icon=text(items[i][0],21,GREEN,true); icon.setGravity(Gravity.CENTER); icon.setBackground(shape(PANEL_2,0,12));
-            c.addView(icon,lp(42,42));
-            LinearLayout info=column(); info.setPadding(dp(12),0,0,0);
-            info.addView(text(items[i][1],14,WHITE,true));
-            info.addView(text(items[i][2],11,MUTED,false));
-            c.addView(info,new LinearLayout.LayoutParams(0,-2,1));
-            c.addView(text("›",25,WHITE,false));
-            c.setOnClickListener(v -> {
-                if(index==0) showTasbih();
-                else if(index==5) showSettings();
-                else if(index==6) new AlertDialog.Builder(this).setTitle("Tentang MuslimHub").setMessage("MuslimHub adalah proyek aplikasi Islami offline-first. Konten agama harus dilengkapi dengan sumber dan verifikasi yang jelas.").setPositiveButton("Tutup",null).show();
-                else new AlertDialog.Builder(this).setTitle(items[index][1]).setMessage("Modul ini disiapkan dalam struktur proyek dan akan dikembangkan pada tahap berikutnya.").setPositiveButton("Tutup",null).show();
-            });
-        }
-        LinearLayout info=card();
-        info.addView(text("Mode                                      Offline (data di perangkat)",12,WHITE,true));
-        info.addView(text("Versi                                                   1.0.0",12,MUTED,false));
-    }
-
-    private void showTasbih() {
-        LinearLayout box=column(); box.setPadding(dp(20),dp(10),dp(20),dp(10));
-        TextView count=text(String.valueOf(tasbihCount),42,GREEN,true); count.setGravity(Gravity.CENTER);
-        box.addView(count,lp(-1,70));
-        TextView label=text("Subhanallah · Alhamdulillah · Allahu Akbar",12,MUTED,false); label.setGravity(Gravity.CENTER);
-        box.addView(label,lp(-1,40));
-        new AlertDialog.Builder(this).setTitle("Dzikir & Tasbih").setView(box)
-            .setPositiveButton("Hitung +", (d,w)->{tasbihCount++; showTasbih();})
-            .setNegativeButton("Reset", (d,w)->{tasbihCount=0; Toast.makeText(this,"Hitungan direset",Toast.LENGTH_SHORT).show();})
-            .setNeutralButton("Selesai",null).show();
-    }
-
-    private void showSettings() {
-        String[] opts={"Tema gelap / terang","Tampilan latin: "+(showLatin?"Aktif":"Nonaktif"),"Terjemahan: "+(showTranslation?"Aktif":"Nonaktif"),"Tentang aplikasi"};
-        new AlertDialog.Builder(this).setTitle("Pengaturan").setItems(opts,(d,w)->{
-            if(w==0){darkMode=!darkMode; Toast.makeText(this,"Tema pilihan tersimpan untuk sesi ini",Toast.LENGTH_SHORT).show();}
-            else if(w==1)showLatin=!showLatin;
-            else if(w==2)showTranslation=!showTranslation;
-            else new AlertDialog.Builder(this).setMessage("MuslimHub 1.0.0 · Native Java Android").setPositiveButton("OK",null).show();
-        }).show();
-    }
-
-    private void renderBottom() {
-        bottom.removeAllViews();
-        String[] labels={"Qur'an","Salat","Hadis","Doa","Lainnya"};
-        String[] icons={"◫","◷","▤","☆","▦"};
-        for(int i=0;i<labels.length;i++){
-            final int index=i;
-            LinearLayout item=column();
-            item.setGravity(Gravity.CENTER);
-            TextView icon=text(icons[i],22,selectedTab==i?GREEN:MUTED,true); icon.setGravity(Gravity.CENTER);
-            TextView label=text(labels[i],10,selectedTab==i?GREEN:MUTED,true); label.setGravity(Gravity.CENTER);
-            item.addView(icon,lp(-1,27)); item.addView(label,lp(-1,18));
-            bottom.addView(item,new LinearLayout.LayoutParams(0,-1,1));
-            item.setOnClickListener(v->{selectedTab=index;render();});
-        }
-    }
+  private void downloadAllQuran(){new AlertDialog.Builder(this).setTitle("Unduh Al-Qur'an lengkap?").setMessage("Aplikasi akan mengunduh teks Arab dan terjemahan untuk 114 surah. Setelah selesai, semua surah dapat dibaca tanpa internet. Gunakan Wi-Fi jika memungkinkan.").setNegativeButton("Batal",null).setPositiveButton("Unduh",(d,w)->{ProgressDialog progress=new ProgressDialog(this);progress.setTitle("Mengunduh Al-Qur'an");progress.setMessage("Menyiapkan data…");progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);progress.setMax(114);progress.setProgress(0);progress.setCancelable(false);progress.show();io.execute(()->{int done=0;for(int n=1;n<=114;n++){try{String key="surah_"+n;if(prefs().getString(key,null)==null){JSONObject result=get("https://api.alquran.cloud/v1/surah/"+n+"/editions/quran-uthmani,id.indonesian");JSONArray editions=result.getJSONArray("data"),arab=editions.getJSONObject(0).getJSONArray("ayahs"),indo=editions.getJSONObject(1).getJSONArray("ayahs"),merged=new JSONArray();JSONArray latinData=null;try{latinData=get("https://quran-json.risanb.com/transliteration/id-skb/chapters/"+n+".json").optJSONArray("verses");}catch(Exception ignored){}for(int i=0;i<arab.length();i++){JSONObject a=arab.getJSONObject(i),t=indo.optJSONObject(i),l=latinData==null?null:latinData.optJSONObject(i),o=new JSONObject();o.put("number",a.optInt("numberInSurah",i+1));o.put("arab",a.optString("text"));o.put("translation",t==null?"":t.optString("text"));o.put("latin",l==null?"":l.optString("text"));merged.put(o);}prefs().edit().putString(key,merged.toString()).apply();}done++;final int current=done;runOnUiThread(()->progress.setProgress(current));}catch(Exception e){final int failed=n;runOnUiThread(()->toast("Unduhan terhenti di surah ke-"+failed+". Tekan unduh lagi untuk melanjutkan."));break;}}final boolean success=done==114;runOnUiThread(()->{progress.dismiss();toast(success?"114 surah sudah tersimpan dan siap dibaca offline.":"Sebagian surah tersimpan. Jalankan unduh lagi untuk melanjutkan.");});});}).show();}
+  private void openSurah(int n,String name){String key="surah_"+n;String cached=prefs().getString(key,null);if(cached!=null)try{showReader(name,new JSONArray(cached),n);}catch(Exception ignored){}if(cached==null)loading("Mengunduh surah "+name+"…");io.execute(()->{try{JSONObject result=get("https://api.alquran.cloud/v1/surah/"+n+"/editions/quran-uthmani,id.indonesian");JSONArray editions=result.getJSONArray("data");JSONArray arab=editions.getJSONObject(0).getJSONArray("ayahs"), indo=editions.getJSONObject(1).getJSONArray("ayahs");JSONArray translit=null;try{JSONObject tr=get("https://quran-json.risanb.com/transliteration/id-skb/chapters/"+n+".json");translit=tr.optJSONArray("verses");}catch(Exception ignored){}JSONArray merged=new JSONArray();for(int i=0;i<arab.length();i++){JSONObject a=arab.getJSONObject(i),t=indo.optJSONObject(i),o=new JSONObject(),tr=translit==null?null:translit.optJSONObject(i);o.put("number",a.optInt("numberInSurah",i+1));o.put("arab",a.optString("text"));o.put("translation",t==null?"":t.optString("text"));o.put("latin",tr==null?"":tr.optString("text"));merged.put(o);}prefs().edit().putString(key,merged.toString()).apply();runOnUiThread(()->showReader(name,merged,n));}catch(Exception e){runOnUiThread(()->toast("Surah belum tersedia offline. Sambungkan internet sekali untuk menyimpan."));}});}
+  private void showReader(String name,JSONArray ayahs,int surah){runOnUiThread(()->{LinearLayout page=col();page.setPadding(dp(16),dp(12),dp(16),dp(12));ScrollView sc=new ScrollView(this);sc.addView(page);LinearLayout head=row();TextView back=tv("‹",30,WHITE,true);back.setOnClickListener(v->{setContentView(root);render();});head.addView(back,lp(40,44));LinearLayout h=col();h.addView(tv(name,18,WHITE,true));h.addView(tv("Surah ke-"+surah+" · "+ayahs.length()+" ayat",11,MUTED,false));head.addView(h,new LinearLayout.LayoutParams(0,-2,1));TextView opts=tv("Aa",17,GREEN,true);opts.setOnClickListener(v->readerOptions());head.addView(opts);page.addView(head);if(surah!=1&&surah!=9) {TextView b=tv("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",27,GOLD,false);b.setGravity(Gravity.CENTER);b.setPadding(0,dp(25),0,dp(20));page.addView(b,lp(-1,-2));}for(int i=0;i<ayahs.length();i++){JSONObject a=ayahs.optJSONObject(i);if(a==null)continue;LinearLayout block=col();block.setPadding(0,dp(12),0,dp(14));LinearLayout meta=row();TextView no=tv(String.valueOf(a.optInt("number",i+1)),12,GREEN,true);no.setGravity(Gravity.CENTER);no.setBackground(bg(PANEL2,0,9));meta.addView(no,lp(32,32));meta.addView(tv("   ♧",14,MUTED,false));block.addView(meta);TextView arab=tv(a.optString("arab"),27,WHITE,false);arab.setGravity(Gravity.RIGHT);arab.setTextDirection(View.TEXT_DIRECTION_RTL);arab.setLineSpacing(dp(9),1.1f);arab.setPadding(0,dp(14),0,dp(14));block.addView(arab,lp(-1,-2));if(latin){TextView translit=tv(a.optString("latin"),12,GREEN,false);block.addView(translit);}if(translation)block.addView(tv(a.optString("translation"),14,WHITE,false));View line=new View(this);line.setBackgroundColor(0xff244235);block.addView(line,lp(-1,1));page.addView(block);}setContentView(sc);});}
+  private void readerOptions(){new AlertDialog.Builder(this).setTitle("Tampilan bacaan").setMultiChoiceItems(new String[]{"Tampilkan latin","Tampilkan terjemahan"},new boolean[]{latin,translation},(d,w,on)->{if(w==0)latin=on;else translation=on;}).setPositiveButton("Terapkan",(d,w)->toast("Pengaturan bacaan diterapkan saat membuka surah berikutnya.")).show();}
+  private void prayer(){title("Jadwal Salat", "Jadwal harian · "+city);LinearLayout hero=card();hero.setBackground(bg(0xff173b2b,0xff2b5a41,18));hero.addView(tv("Jadwal waktu salat",13,GOLD,true));hero.addView(tv("Sinkronkan jadwal dari layanan jadwal salat",12,MUTED,false));final LinearLayout list=col();body.addView(list);TextView sync=tv("⟳  Sinkronkan jadwal",14,WHITE,true);sync.setGravity(Gravity.CENTER);sync.setBackground(bg(PANEL2,0,14));body.addView(sync,lp(-1,46));sync.setOnClickListener(v->loadPrayer(list));loadPrayer(list);TextView cityBtn=tv("⌖  Ganti kota",13,GREEN,true);cityBtn.setPadding(0,dp(10),0,0);body.addView(cityBtn);cityBtn.setOnClickListener(v->{EditText e=new EditText(this);e.setText(city);new AlertDialog.Builder(this).setTitle("Nama kota/kabupaten").setView(e).setPositiveButton("Cari",(d,w)->{city=e.getText().toString().trim();render();}).setNegativeButton("Batal",null).show();});}
+  private void loadPrayer(LinearLayout list){list.removeAllViews();list.addView(tv("Mengambil jadwal…",13,MUTED,false));io.execute(()->{try{JSONObject r=get("https://api.nexray.eu.cc/information/jadwalsholat?kota="+URLEncoder.encode(city,"UTF-8"));JSONObject result=r.optJSONObject("result");if(result==null)result=r;JSONObject data=result.optJSONObject("jadwal");if(data==null)data=result;final JSONObject f=data;runOnUiThread(()->{list.removeAllViews();String[] keys={"imsak","subuh","terbit","dhuha","dzuhur","ashar","maghrib","isya"};String[] labels={"Imsak","Subuh","Terbit","Dhuha","Dzuhur","Ashar","Maghrib","Isya"};for(int i=0;i<keys.length;i++){String time=f.optString(keys[i],"-");LinearLayout c=card();c.setOrientation(0);c.addView(tv(labels[i],15,WHITE,true),new LinearLayout.LayoutParams(0,dp(30),1));c.addView(tv(time,16,GREEN,true));} });}catch(Exception e){runOnUiThread(()->{list.removeAllViews();list.addView(tv("Jadwal gagal dimuat. Periksa koneksi atau nama kota.",13,MUTED,false));});}});}
+  private void hadith(){title("Ensiklopedia Hadis","Hadis berbahasa Indonesia · sumber API hadith.gading.dev");LinearLayout list=col();body.addView(list);String[] books={"bukhari","muslim","tirmidzi","nasai","abu-daud","ibnu-majah"};String[] names={"Sahih Bukhari","Sahih Muslim","Jami' at-Tirmidzi","Sunan an-Nasa'i","Sunan Abu Dawud","Sunan Ibnu Majah"};for(int i=0;i<books.length;i++){final String b=books[i],name=names[i];LinearLayout c=card();c.addView(tv(name,15,WHITE,true));c.addView(tv("Baca koleksi hadis",11,MUTED,false));c.setOnClickListener(v->loadHadith(b,name));}}
+  private void loadHadith(String book,String name){String cache=prefs().getString("hadith_"+book,null);if(cache!=null)try{showHadithPage(name,new JSONArray(cache));}catch(Exception ignored){}else loading("Mengunduh hadis "+name+"…");io.execute(()->{try{JSONObject r=get("https://api.hadith.gading.dev/books/"+book+"?range=1-30");JSONArray arr=r.getJSONObject("data").getJSONArray("hadiths");prefs().edit().putString("hadith_"+book,arr.toString()).apply();runOnUiThread(()->showHadithPage(name,arr));}catch(Exception e){runOnUiThread(()->{if(cache==null)toast("Gagal memuat hadis. Sambungkan internet sekali untuk menyimpan koleksi.");});}});} 
+  private void showHadithPage(String name,JSONArray arr){runOnUiThread(()->{LinearLayout page=col();page.setPadding(dp(16),dp(12),dp(16),dp(16));ScrollView sc=new ScrollView(this);sc.addView(page);TextView back=tv("‹  "+name,18,WHITE,true);back.setOnClickListener(v->{setContentView(root);render();});page.addView(back);for(int i=0;i<arr.length();i++){JSONObject h=arr.optJSONObject(i);LinearLayout c=col();c.setPadding(0,dp(14),0,dp(14));c.addView(tv("HADIS #"+h.optString("number"),11,GREEN,true));TextView ar=tv(h.optString("arab"),24,WHITE,false);ar.setGravity(Gravity.RIGHT);ar.setTextDirection(View.TEXT_DIRECTION_RTL);ar.setPadding(0,dp(10),0,dp(10));c.addView(ar);c.addView(tv(h.optString("id"),14,WHITE,false));page.addView(c);View line=new View(this);line.setBackgroundColor(0xff244235);page.addView(line,lp(-1,1));}setContentView(sc);});}
+  private void duaPage(){title("Doa & Dzikir","Doa harian · Arab, latin, arti dan sumber");EditText e=search("Cari doa...");body.addView(e,lp(-1,48));LinearLayout list=col();body.addView(list);Runnable update=()->{list.removeAllViews();String q=e.getText().toString().toLowerCase();for(JSONObject d:duas){if(!d.optString("title").toLowerCase().contains(q))continue;LinearLayout c=card();c.addView(tv(d.optString("title"),14,WHITE,true));c.addView(tv(d.optString("meaning"),11,MUTED,false));c.setOnClickListener(v->showDua(d));}};e.addTextChangedListener(watch(s->update.run()));update.run();}
+  private void showDua(JSONObject d){new AlertDialog.Builder(this).setTitle(d.optString("title")).setMessage(d.optString("arabic")+"\n\n"+d.optString("latin")+"\n\nArti: "+d.optString("meaning")+"\n\nSumber: "+d.optString("source")).setPositiveButton("Tutup",null).show();}
+  private void more(){title("Lainnya","Peralatan ibadah dan pengaturan");String[] items={"Dzikir & Tasbih","Asmaul Husna","Arah Kiblat","Kalender Hijriah","Ayat tersimpan","Pengaturan","Tentang & sumber data"};for(String s:items){LinearLayout c=card();c.addView(tv("✧   "+s+"     ›",15,WHITE,true));c.setOnClickListener(v->{if(s.equals("Pengaturan"))settings();else if(s.equals("Dzikir & Tasbih"))tasbih();else if(s.equals("Tentang & sumber data"))new AlertDialog.Builder(this).setMessage("MuslimHub Native Java. Data Al-Qur'an melalui AlQuran Cloud; hadis melalui hadith.gading.dev; jadwal salat melalui API Nexray. Data surah yang sudah dibuka disimpan di perangkat untuk akses offline.").setPositiveButton("OK",null).show();else toast("Modul ini akan ditambahkan pada pembaruan berikutnya.");});}}
+  private int count=0;private void tasbih(){new AlertDialog.Builder(this).setTitle("Tasbih · "+count).setMessage("Subhanallah · Alhamdulillah · Allahu Akbar").setPositiveButton("Hitung +",(d,w)->{count++;tasbih();}).setNegativeButton("Reset",(d,w)->{count=0;tasbih();}).setNeutralButton("Selesai",null).show();}
+  private void settings(){new AlertDialog.Builder(this).setTitle("Pengaturan").setItems(new String[]{"Kota jadwal salat: "+city,"Tampilkan latin: "+latin,"Tampilkan terjemahan: "+translation,"Bersihkan cache bacaan"},(d,w)->{if(w==0){EditText e=new EditText(this);e.setText(city);new AlertDialog.Builder(this).setTitle("Kota").setView(e).setPositiveButton("Simpan",(x,y)->{city=e.getText().toString();render();}).show();}else if(w==1){latin=!latin;settings();}else if(w==2){translation=!translation;settings();}else{prefs().edit().clear().apply();surahs=new JSONArray();toast("Cache dibersihkan");}}).show();}
+  private void drawNav(){nav.removeAllViews();String[] labels={"Qur'an","Salat","Hadis","Doa","Lainnya"},icons={"▣","◷","▤","☆","▦"};for(int i=0;i<labels.length;i++){final int n=i;LinearLayout item=col();item.setGravity(Gravity.CENTER);TextView a=tv(icons[i],21,tab==i?GREEN:MUTED,true);a.setGravity(Gravity.CENTER);TextView b=tv(labels[i],10,tab==i?GREEN:MUTED,true);b.setGravity(Gravity.CENTER);item.addView(a,lp(-1,27));item.addView(b,lp(-1,17));nav.addView(item,new LinearLayout.LayoutParams(0,-1,1));item.setOnClickListener(v->{tab=n;setContentView(root);render();});}}
+  private JSONObject get(String address)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();c.setRequestMethod("GET");c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Accept","application/json");try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return new JSONObject(out.toString("UTF-8"));}finally{c.disconnect();}}
+  private android.content.SharedPreferences prefs(){return getSharedPreferences("muslimhub_cache",MODE_PRIVATE);}private void loading(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_SHORT).show());}private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+  @Override protected void onDestroy(){super.onDestroy();io.shutdown();}
 }

@@ -1,31 +1,36 @@
-# MuslimHub
+# MuslimHub — Android Native Java
 
-Aplikasi Android Islami native Java dengan tema emerald gelap, terinspirasi dari pola navigasi dan tata letak referensi QuranKu.
+Aplikasi Android native Java dengan tema emerald gelap, navigasi lima tab, pembaca Al-Qur'an, koleksi hadis, doa harian, dan jadwal salat.
 
-## Build APK melalui GitHub Actions
-1. Buat repository GitHub baru.
-2. Upload seluruh isi folder project ini ke repository.
-3. Buka tab **Actions**.
-4. Jalankan workflow **Build MuslimHub APK** (atau push ke `main`/`master`).
-5. Setelah selesai, buka hasil workflow dan unduh artifact `MuslimHub-debug-apk`.
-6. Ekstrak ZIP artifact untuk mendapatkan `app-debug.apk`.
+## Fitur yang benar-benar terhubung
+- Daftar 114 surah dari AlQuran Cloud.
+- Pembaca ayat dengan teks Arab Utsmani, terjemahan Indonesia, dan transliterasi latin Indonesia.
+- Tombol **Unduh seluruh 114 surah**: mengunduh teks Arab + terjemahan + transliterasi lalu menyimpan per surah ke perangkat. Setelah berhasil, seluruh surah dapat dibuka offline.
+- Cache otomatis per surah ketika surah dibuka saat online.
+- Koleksi hadis Bukhari, Muslim, Tirmidzi, Nasai, Abu Dawud, dan Ibnu Majah. Setiap kitab mengambil 30 hadis awal dan menyimpan hasilnya agar dapat dibaca lagi offline.
+- 15 doa harian dengan teks Arab, latin, arti, dan rujukan.
+- Jadwal salat melalui API Nexray, kota dapat diganti (default Blitar).
+- Pencarian surah/doa, tasbih, pengaturan latin/terjemahan.
 
-## Build lokal
-Memerlukan Android SDK, JDK 17, dan Gradle 8.9:
-```bash
-gradle assembleDebug
-```
+## Build APK lewat GitHub Actions
+1. Upload seluruh isi folder ini ke root repository GitHub.
+2. Buka **Actions** → **Build MuslimHub APK** → **Run workflow**.
+3. Setelah selesai, unduh artifact `MuslimHub-debug-apk`.
+4. Workflow menggunakan `android-actions/setup-android@v4`, Java 17, Gradle 8.9, SDK 35. Paket SDK `tools` yang sudah deprecated tidak diminta.
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`
+## Mode offline
+- Al-Qur'an: unduh seluruh surah satu kali dari halaman Qur'an. Data disimpan per surah di SharedPreferences. Jika hanya membuka satu surah, hanya surah itu yang tersedia offline.
+- Hadis: 30 hadis awal per kitab disimpan setelah pertama kali berhasil dimuat.
+- Doa: 15 entri bawaan tersedia offline.
+- Jadwal salat: memerlukan internet untuk sinkronisasi.
 
-## Isi versi awal
-- Navigasi lima tab: Qur'an, Salat, Hadis, Doa, Lainnya.
-- Daftar 114 surah untuk navigasi awal.
-- Pencarian surah dan doa.
-- Halaman pembaca contoh dengan kontrol latin/terjemahan.
-- Jadwal salat contoh/offline (bukan jadwal resmi lokasi).
-- Daftar contoh doa dan hadis.
-- Menu tasbih sederhana, Asmaul Husna, kiblat (informasi awal), kalender, bookmark, dan pengaturan tema.
+## Batasan yang perlu diketahui
+Ini sudah memakai data API nyata, bukan teks ayat contoh. Namun, koleksi hadis yang ditampilkan baru 30 hadis awal dari masing-masing enam kitab; bukan keseluruhan isi kitab. Doa bawaan berjumlah 15. Audio murottal, kompas kiblat, kalender Hijriah, dan Asmaul Husna belum menjadi fitur aktif pada build ini.
 
-## Catatan data dan akurasi
-Versi ini adalah fondasi aplikasi yang dapat dibuild, bukan rilis konten agama lengkap. Dataset doa dan hadis masih berupa sampel; teks Al-Qur'an lengkap, terjemahan resmi, audio, dan koleksi hadis terverifikasi perlu dimasukkan dari sumber yang memiliki izin dan rujukan yang jelas sebelum dipublikasikan. Jadwal salat yang tampil adalah data demo dan tidak boleh dijadikan acuan ibadah.
+Transliterasi `id-skb` dari Quran JSON dinyatakan oleh sumbernya sebagai hasil generasi mesin yang belum ditinjau pembaca ahli. Periksa `ATTRIBUTION.md` untuk sumber dan catatan lisensi. Sebelum distribusi publik, verifikasi konten dan lakukan proses tashih LPMQ yang berlaku.
+
+## Struktur
+- `app/src/main/java/com/muslimhub/app/MainActivity.java` — UI dan alur data native Java.
+- `app/src/main/AndroidManifest.xml` — permission internet dan launcher.
+- `.github/workflows/build-apk.yml` — CI build APK.
+- `ATTRIBUTION.md` — sumber data dan catatan lisensi.
