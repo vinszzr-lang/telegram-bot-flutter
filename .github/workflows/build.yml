@@ -21,6 +21,11 @@ jobs:
       - name: Download Al-Quran Full 114 Surah (Split per Juz + Surah Index)
         run: python3 scripts/fetch_quran_per_juz.py
 
+      - name: Verify Quran assets
+        run: |
+          test -s app/src/main/assets/juz/surah_index.json
+          test "$(find app/src/main/assets/juz -name 'juz_*.json' | wc -l)" -eq 30
+
       - name: Setup JDK 17
         uses: actions/setup-java@v4
         with:

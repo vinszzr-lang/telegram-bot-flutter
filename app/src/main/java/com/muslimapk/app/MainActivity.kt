@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.location.Geocoder
 import android.net.Uri
 import android.location.LocationManager
+import android.util.Log
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -97,7 +98,6 @@ class MainActivity : AppCompatActivity() {
     private var doaList: List<Pair<String, String>> = emptyList()
     private var haditsList: List<Pair<String, String>> = emptyList()
     private var ayahAdapter: AyahAdapter? = null
-    private var syncingNavigation = false
 
     private val clockHandler = Handler(Looper.getMainLooper())
     private var homeClockView: TextView? = null
@@ -224,7 +224,8 @@ class MainActivity : AppCompatActivity() {
             }
         } catch (e: Exception) {
             surahs = emptyList()
-            Toast.makeText(this, "Database Al-Qur'an belum tersedia di APK. Build ulang melalui GitHub Actions.", Toast.LENGTH_LONG).show()
+            Log.e("MuslimApk", "Gagal memuat database Al-Qur'an dari assets/juz", e)
+            // Aplikasi tetap dapat dibuka meskipun paket database Quran belum dibuat.
         }
     }
 
@@ -297,9 +298,7 @@ class MainActivity : AppCompatActivity() {
                     else -> R.id.nav_hadits
                 }
                 if (bottomNav.selectedItemId != navId) {
-                    syncingNavigation = true
-                    bottomNav.menu.findItem(navId)?.isChecked = true
-                    syncingNavigation = false
+                    bottomNav.selectedItemId = navId
                 }
                 tvHeaderTitle.text = when (position) {
                     0 -> "Home • MuslimApk"
@@ -312,17 +311,15 @@ class MainActivity : AppCompatActivity() {
         })
 
         bottomNav.setOnItemSelectedListener { item ->
-            if (syncingNavigation) return@setOnItemSelectedListener true
+            readerContainer.visibility = View.GONE
+            viewPager.visibility = View.VISIBLE
             val targetPage = when (item.itemId) {
                 R.id.nav_home -> 0
                 R.id.nav_quran -> 1
                 R.id.nav_sholat -> 2
                 R.id.nav_doa -> 3
-                R.id.nav_hadits -> 4
-                else -> return@setOnItemSelectedListener false
+                else -> 4
             }
-            readerContainer.visibility = View.GONE
-            viewPager.visibility = View.VISIBLE
             if (viewPager.currentItem != targetPage) {
                 viewPager.setCurrentItem(targetPage, true)
             }
@@ -408,8 +405,7 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle("Ayat Tersimpan (${saved.size})")
             .setItems(labels) { _, which ->
-                val (surah, ayah) = saved[which]
-                openSurahReader(surah, ayah)
+                saved.getOrNull(which)?.let { (surah, ayah) -> openSurahReader(surah, ayah) }
             }
             .setNegativeButton("Tutup", null)
             .show()
@@ -675,6 +671,16 @@ class MainActivity : AppCompatActivity() {
 
             val adapter = SurahListAdapter(surahs) { entry -> openSurahReader(entry) }
             list.adapter = adapter
+            if (surahs.isEmpty()) {
+                val message = TextView(ctx).apply {
+                    text = "Database Al-Qur'an belum tersedia.\n\nBangun APK melalui workflow GitHub Actions agar 30 file juz dan indeks 114 surah ikut dimasukkan."
+                    textSize = 14f
+                    setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+                    setPadding(dp(16), dp(24), dp(16), dp(24))
+                }
+                container.addView(message, 1)
+                list.visibility = View.GONE
+            }
             search.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -739,7 +745,6 @@ class MainActivity : AppCompatActivity() {
                     })
                 })
             }
-            fetchJadwalSholat(getSavedCity())
             return page
         }
 

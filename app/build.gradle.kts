@@ -11,8 +11,8 @@ android {
         applicationId = "com.muslimapk.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 17
-        versionName = "17.0.0"
+        versionCode = 18
+        versionName = "17.1.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -37,6 +37,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // java.time dipakai oleh kalender Hijriah; aktifkan juga untuk Android API 24-25.
+        isCoreLibraryDesugaringEnabled = true
     }
     kotlinOptions {
         jvmTarget = "17"
@@ -44,6 +46,7 @@ android {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
