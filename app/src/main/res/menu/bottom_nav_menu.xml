@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/nav_home" android:icon="@drawable/ic_home" android:title="Home" />
-    <item android:id="@+id/nav_quran" android:icon="@drawable/ic_quran" android:title="Qur'an" />
-    <item android:id="@+id/nav_hadis" android:icon="@drawable/ic_hadis" android:title="Hadis" />
-    <item android:id="@+id/nav_doa" android:icon="@drawable/ic_doa" android:title="Doa" />
-    <item android:id="@+id/nav_sholat" android:icon="@drawable/ic_prayer" android:title="Sholat" />
-</menu>
