@@ -15,6 +15,8 @@ import kotlin.math.abs
 import androidx.core.content.ContextCompat
 import android.view.MotionEvent
 import android.view.GestureDetector
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.content.res.ColorStateList
 import android.widget.EditText
 import android.widget.ImageButton
@@ -272,11 +274,12 @@ class MainActivity : AppCompatActivity() {
             .putBoolean("dark_mode", isDark)
             .putInt("last_tab", targetTab)
             .commit()
-        AppCompatDelegate.setDefaultNightMode(
-            if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-        )
-        recreate()
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        val desiredMode = if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+        if (AppCompatDelegate.getDefaultNightMode() != desiredMode) {
+            AppCompatDelegate.setDefaultNightMode(desiredMode)
+        } else {
+            recreate()
+        }
     }
 
     private fun setupSwipeDetector() {
@@ -304,19 +307,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun animateTabSwipe(direction: Int, nextTabId: Int) {
-        val widthPx = contentFrame.width.takeIf { it > 0 }?.toFloat() ?: 600f
+        val widthPx = contentFrame.width.takeIf { it > 0 }?.toFloat() ?: 720f
+        val shift = widthPx * 0.16f
         contentFrame.animate().cancel()
         contentFrame.animate()
-            .translationX(-direction * widthPx * 0.22f)
-            .alpha(0f)
-            .setDuration(130L)
+            .translationX(-direction * shift)
+            .alpha(0.15f)
+            .setDuration(140L)
+            .setInterpolator(AccelerateInterpolator(1.2f))
+            .withLayer()
             .withEndAction {
                 bottomNav.selectedItemId = nextTabId
-                contentFrame.translationX = direction * widthPx * 0.22f
+                contentFrame.translationX = direction * shift
+                contentFrame.alpha = 0.15f
                 contentFrame.animate()
                     .translationX(0f)
                     .alpha(1f)
-                    .setDuration(180L)
+                    .setDuration(240L)
+                    .setInterpolator(DecelerateInterpolator(1.8f))
+                    .withLayer()
                     .start()
             }
             .start()
