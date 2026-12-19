@@ -123,6 +123,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvDate: TextView
     private lateinit var tvHijri: TextView
     private lateinit var tvRamadan: TextView
+    private lateinit var tvRamadanYear: TextView
+    private lateinit var tvHomePrayerCountdown: TextView
+    private var prayerSchedule: JSONObject? = null
+    private var lastPrayerRefreshTriggerKey = ""
+    private var lastPrayerScheduleDateKey = ""
+    private var prayerAreaLabel = "Kabupaten Blitar"
     private var tvHomeContinue: TextView? = null
     private var tvHomeBookmarkCount: TextView? = null
     private var tvHomePrayerCity: TextView? = null
@@ -137,6 +143,14 @@ class MainActivity : AppCompatActivity() {
             if (::tvClock.isInitialized) {
                 tvClock.text = SimpleDateFormat("HH:mm:ss", Locale("id", "ID")).format(Date())
                 updateCalendarLabels()
+                updateRamadanCountdown()
+                updateHomePrayerCountdown()
+                checkPrayerRefreshTriggers()
+                val dateKey = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date())
+                if (dateKey != lastPrayerScheduleDateKey && prefs.getBoolean("prayer_city_configured", false)) {
+                    lastPrayerScheduleDateKey = dateKey
+                    refreshPrayerSchedule()
+                }
             }
             mainHandler.postDelayed(this, 1000L)
         }
@@ -178,6 +192,7 @@ class MainActivity : AppCompatActivity() {
         showLatin = prefs.getBoolean("show_latin", true)
         showTrans = prefs.getBoolean("show_trans", true)
         prayerCity = prefs.getString("prayer_city", "Blitar") ?: "Blitar"
+        prayerAreaLabel = prefs.getString("prayer_area_label", "Kabupaten Blitar") ?: "Kabupaten Blitar"
         arabSizeSp = prefs.getFloat("arab_size", 28f)
         bookmarks = prefs.getStringSet("bookmarks", emptySet())?.toMutableSet() ?: mutableSetOf()
 
@@ -198,7 +213,7 @@ class MainActivity : AppCompatActivity() {
         updateChipStyles()
         setupSwipeDetector()
         mainHandler.post(clockRunnable)
-        refreshPrayerSchedule()
+        if (prefs.getBoolean("prayer_city_configured", false)) refreshPrayerSchedule()
         if (!prefs.getBoolean("prayer_city_configured", false)) {
             mainHandler.postDelayed({ showCitySetupDialog() }, 500L)
         }
@@ -451,7 +466,20 @@ class MainActivity : AppCompatActivity() {
         arabSizeSp = (arabSizeSp + delta).coerceIn(18f, 44f)
         prefs.edit().putFloat("arab_size", arabSizeSp).apply()
         tvArabSizeVal.text = "${arabSizeSp.toInt()}sp"
-        refreshCurrentList()
+        if (selectedSurah != null) {
+            // Update visible ayah text in place: replacing the adapter here used to
+            // flash the list and disturb the reader's exact scroll position.
+            val lm = recyclerView.layoutManager as? LinearLayoutManager
+            val first = lm?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
+            val top = if (first != RecyclerView.NO_POSITION) lm?.findViewByPosition(first)?.top ?: 0 else 0
+            for (i in 0 until recyclerView.childCount) {
+                val child = recyclerView.getChildAt(i)
+                child.findViewById<TextView>(R.id.tvAyahArab)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, arabSizeSp)
+            }
+            recyclerView.itemAnimator = null
+            recyclerView.requestLayout()
+            if (first != RecyclerView.NO_POSITION) recyclerView.post { lm?.scrollToPositionWithOffset(first, top) }
+        } else refreshCurrentList()
     }
 
     private fun loadOfflineData() {
@@ -596,29 +624,28 @@ class MainActivity : AppCompatActivity() {
         }
         calendarCard.addView(makeLabel("KALENDER HARI INI", 10f, R.color.accent_text, true))
         val calendarRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
         val gregorianBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tvDate = makeLabel("", 16f, R.color.text_primary, true)
+        tvDate = makeLabel("", 17f, R.color.text_primary, true)
         gregorianBlock.addView(tvDate)
-        gregorianBlock.addView(makeLabel("Masehi", 10f, R.color.text_secondary),
+        gregorianBlock.addView(makeLabel("TANGGAL MASEHI", 9f, R.color.text_secondary, true),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
-        calendarRow.addView(gregorianBlock, LinearLayout.LayoutParams(0, -2, 1f))
+        calendarRow.addView(gregorianBlock, LinearLayout.LayoutParams(-1, -2))
         val hijriPill = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
             background = GradientDrawable().apply {
                 setColor(ContextCompat.getColor(this@MainActivity, R.color.accent_soft))
                 cornerRadius = dp(13).toFloat()
             }
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(12), dp(9), dp(12), dp(9))
         }
-        tvHijri = makeLabel("", 12f, R.color.accent_text, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-        hijriPill.addView(tvHijri)
-        hijriPill.addView(makeLabel("Hijriah", 10f, R.color.accent_text),
-            LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
-        calendarRow.addView(hijriPill)
+        hijriPill.addView(makeLabel("TANGGAL HIJRIAH", 9f, R.color.accent_text, true))
+        tvHijri = makeLabel("", 14f, R.color.accent_text, true).apply { maxLines = 2; includeFontPadding = true }
+        hijriPill.addView(tvHijri, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        calendarRow.addView(hijriPill, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) })
         calendarCard.addView(calendarRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
         content.addView(calendarCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(15) })
 
@@ -801,27 +828,40 @@ class MainActivity : AppCompatActivity() {
         prayerPreview.addView(homePrayerCity, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
         prayerPreview.addView(makeLabel("Atur kota untuk jadwal yang sesuai lokasimu.", 11f, R.color.text_secondary),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        tvHomePrayerCountdown = makeLabel("Memuat waktu sholat berikutnya…", 14f, R.color.accent_text, true)
+        prayerPreview.addView(tvHomePrayerCountdown, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         content.addView(prayerPreview, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
 
-        // Ramadan countdown sits near the bottom as a secondary, clearly-labelled estimate.
-        val ramadanCard = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0xFF123F32.toInt(), 0xFF0C2D25.toInt())
-            ).apply { cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0x557AC6A3) }
-            setPadding(dp(16), dp(14), dp(16), dp(14))
+        // Wide Ramadan banner with the supplied artwork and a live day/hour/minute counter.
+        val ramadanBanner = FrameLayout(this).apply {
+            background = GradientDrawable().apply { setColor(0xFF0B3027.toInt()); cornerRadius = dp(20).toFloat() }
+            clipToOutline = true
         }
-        val ramadanInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        ramadanInfo.addView(makeRawLabel("🌙 MENUJU RAMADAN", 11f, 0xFFE6D3A5.toInt(), true))
-        ramadanInfo.addView(makeRawLabel("Hitung mundur kalender Hijriah", 10f, 0xFFC5D8CF.toInt()),
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
-        ramadanCard.addView(ramadanInfo, LinearLayout.LayoutParams(0, -2, 1f))
-        tvRamadan = makeRawLabel("Menghitung…", 18f, 0xFFF6E6BE.toInt(), true)
-        ramadanCard.addView(tvRamadan)
-        content.addView(ramadanCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14); bottomMargin = dp(10) })
-
+        val ramadanArt = ImageView(this).apply {
+            setImageResource(R.drawable.banner_ramadan)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            alpha = 0.96f
+        }
+        ramadanBanner.addView(ramadanArt, FrameLayout.LayoutParams(-1, dp(196)))
+        val ramadanShade = View(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0xEE062B22.toInt(), 0xB3062B22.toInt(), 0x16062B22.toInt()))
+        }
+        ramadanBanner.addView(ramadanShade, FrameLayout.LayoutParams(-1, dp(196)))
+        val ramadanCopy = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(14), dp(10), dp(14))
+        }
+        ramadanCopy.addView(makeRawLabel("☾  MENUJU RAMADAN", 11f, 0xFFFFE5A7.toInt(), true))
+        tvRamadanYear = makeRawLabel("1448 H", 22f, 0xFFFFFFFF.toInt(), true)
+        ramadanCopy.addView(tvRamadanYear, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+        ramadanCopy.addView(makeRawLabel("Persiapkan hati, sambut bulan suci", 10f, 0xFFF0E9D7.toInt()),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        tvRamadan = makeRawLabel("Menghitung…", 14f, 0xFFFFE5A7.toInt(), true)
+        ramadanCopy.addView(tvRamadan, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        ramadanBanner.addView(ramadanCopy, FrameLayout.LayoutParams(dp(250), dp(196), android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL))
+        content.addView(ramadanBanner, LinearLayout.LayoutParams(-1, dp(196)).apply { topMargin = dp(16); bottomMargin = dp(10) })
         scroll.addView(content)
         outer.addView(scroll, LinearLayout.LayoutParams(-1, -1))
         return outer
@@ -875,7 +915,7 @@ class MainActivity : AppCompatActivity() {
             background = cardBackground()
             setPadding(dp(16), dp(14), dp(16), dp(14))
         }
-        tvPrayerCity = makeLabel("Lokasi: $prayerCity", 17f, R.color.text_primary, true)
+        tvPrayerCity = makeLabel("Lokasi: $prayerAreaLabel", 17f, R.color.text_primary, true)
         header.addView(tvPrayerCity)
         tvPrayerStatus = makeLabel("Memuat jadwal...", 12f, R.color.text_secondary)
         header.addView(tvPrayerStatus, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
@@ -922,25 +962,31 @@ class MainActivity : AppCompatActivity() {
         val hijriMonth = hijriToday.get(Calendar.MONTH).coerceIn(0, hijriMonths.lastIndex)
         tvHijri.text = "${hijriToday.get(Calendar.DAY_OF_MONTH)} ${hijriMonths[hijriMonth]} ${hijriToday.get(Calendar.YEAR)} H"
 
-        val nextRamadan = (hijriToday.clone() as IslamicCalendar).apply {
-            set(Calendar.MONTH, 8) // Ramadan in the ICU Islamic calendar (zero-based)
+    }
+
+    private fun updateRamadanCountdown() {
+        if (!::tvRamadan.isInitialized) return
+        val nowMillis = System.currentTimeMillis()
+        val today = IslamicCalendar().apply {
+            timeInMillis = nowMillis
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+        val inRamadan = today.get(Calendar.MONTH) == 8
+        val nextRamadan = (today.clone() as IslamicCalendar).apply {
+            set(Calendar.MONTH, 8)
             set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (timeInMillis < hijriToday.timeInMillis) add(Calendar.YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            if (!inRamadan && timeInMillis <= nowMillis) add(Calendar.YEAR, 1)
         }
-        // ICU's Julian-day field is an integer calendar day, independent of the
-        // current clock time and safe across time-zone/DST offset changes.
-        val todayDay = hijriToday.get(android.icu.util.Calendar.JULIAN_DAY)
-        val ramadanDay = nextRamadan.get(android.icu.util.Calendar.JULIAN_DAY)
-        val days = (ramadanDay - todayDay).coerceAtLeast(0)
-        tvRamadan.text = when (days) {
-            0 -> "Ramadan telah tiba"
-            1 -> "1 hari lagi"
-            else -> "$days hari lagi"
-        }
+        val days = if (inRamadan) 0 else
+            (nextRamadan.get(android.icu.util.Calendar.JULIAN_DAY) - today.get(android.icu.util.Calendar.JULIAN_DAY)).coerceAtLeast(0)
+        val remaining = if (inRamadan) 0L else (nextRamadan.timeInMillis - nowMillis).coerceAtLeast(0L)
+        val totalMinutes = remaining / 60_000L
+        val hours = (totalMinutes / 60L) % 24L
+        val minutes = totalMinutes % 60L
+        tvRamadanYear.text = "${nextRamadan.get(Calendar.YEAR)} H"
+        tvRamadan.text = if (remaining == 0L) "RAMADAN TELAH TIBA" else
+            "$days hari  ·  ${hours} jam  ·  ${minutes} menit lagi"
     }
 
     private fun showCitySetupDialog() {
@@ -951,7 +997,7 @@ class MainActivity : AppCompatActivity() {
         }
         AlertDialog.Builder(this)
             .setTitle("Atur lokasi jadwal sholat")
-            .setMessage("Masukkan nama kota atau gunakan lokasi perangkat. Lokasi hanya dipakai untuk menentukan kota jadwal sholat.")
+            .setMessage("Masukkan nama kota/kabupaten (contoh: Blitar), bukan kecamatan. Jika memakai lokasi, aplikasi akan mencoba mengubah kecamatan seperti Udanawu menjadi Kabupaten Blitar untuk API kota.")
             .setView(field)
             .setPositiveButton("Simpan kota") { _, _ ->
                 val city = field.text.toString().trim()
@@ -963,10 +1009,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun savePrayerCity(city: String) {
-        prayerCity = city
-        prefs.edit().putString("prayer_city", city).putBoolean("prayer_city_configured", true).apply()
-        if (::tvPrayerCity.isInitialized) tvPrayerCity.text = "Lokasi: $city"
-        tvHomePrayerCity?.text = "$city · Waktu ibadah hari ini"
+        val entered = city.trim().replace(Regex("^(Kota|Kabupaten)\\s+", RegexOption.IGNORE_CASE), "").trim()
+        val blitarDistricts = setOf("udanawu", "srengat", "wonodadi", "ponggok", "sanankulon", "nglegok", "garum", "kanigoro", "talun", "selopuro", "kesamben", "wlingi", "doko", "gandusari", "binangun", "wates", "panggungrejo", "sutojayan", "kademangan", "bakung", "wonotirto", "selorejo")
+        prayerCity = if (entered.equals("Blitar", true) || entered.lowercase(Locale.ROOT) in blitarDistricts) "Blitar" else entered
+        prayerAreaLabel = if (prayerCity.equals("Blitar", true)) "Kabupaten Blitar" else prayerCity
+        prefs.edit().putString("prayer_city", prayerCity).putString("prayer_area_label", prayerAreaLabel)
+            .putBoolean("prayer_city_configured", true).apply()
+        if (::tvPrayerCity.isInitialized) tvPrayerCity.text = "Lokasi: $prayerAreaLabel"
+        tvHomePrayerCity?.text = "$prayerAreaLabel · Waktu ibadah hari ini"
         refreshPrayerSchedule()
     }
 
@@ -1004,13 +1054,27 @@ class MainActivity : AppCompatActivity() {
                 }
                 val addresses = Geocoder(this, Locale("id", "ID")).getFromLocation(location.latitude, location.longitude, 1)
                 val address = addresses?.firstOrNull()
-                val rawCity = address?.locality?.takeIf { it.isNotBlank() }
-                    ?: address?.subAdminArea?.takeIf { it.isNotBlank() }
-                    ?: address?.adminArea
-                val city = rawCity?.replace(Regex("^(Kota|Kabupaten)\\s+", RegexOption.IGNORE_CASE), "")?.trim()
+                val districtOrRegency = address?.subAdminArea?.takeIf { it.contains("Kabupaten", true) || it.contains("Kota", true) }
+                val rawCity = districtOrRegency ?: address?.locality?.takeIf { it.isNotBlank() } ?: address?.subAdminArea ?: address?.adminArea
+                val area = rawCity?.trim()
+                var city = area?.replace(Regex("^(Kota|Kabupaten)\\s+", RegexOption.IGNORE_CASE), "")?.trim()
+                // Some device geocoders return the subdistrict as locality and omit
+                // subAdminArea. Resolve known Blitar regency districts to its API city.
+                val blitarDistricts = setOf("udanawu", "srengat", "wonodadi", "ponggok", "sanankulon", "nglegok", "garum", "kanigoro", "talun", "selopuro", "kesamben", "wlingi", "doko", "gandusari", "binangun", "wates", "panggungrejo", "sutojayan", "kademangan", "bakung", "wonotirto", "selorejo")
+                if (city?.lowercase(Locale.ROOT) in blitarDistricts && districtOrRegency == null) {
+                    city = "Blitar"
+                }
+                val resolvedCity = city
                 runOnUiThread {
-                    if (!city.isNullOrBlank()) savePrayerCity(city)
-                    else Toast.makeText(this, "Nama kota tidak ditemukan. Silakan isi manual.", Toast.LENGTH_LONG).show()
+                    val city = resolvedCity
+                    if (!city.isNullOrBlank()) {
+                        prayerAreaLabel = if (city.equals("Blitar", true) && (districtOrRegency != null || area?.equals("Udanawu", true) == true || area?.equals("Blitar", true) == true)) "Kabupaten Blitar"
+                            else if (area?.contains("Kabupaten", true) == true || area?.contains("Kota", true) == true) area else "Kabupaten $city"
+                        prefs.edit().putString("prayer_area_label", prayerAreaLabel).apply()
+                        savePrayerCity(city)
+                        if (::tvPrayerCity.isInitialized) tvPrayerCity.text = "Lokasi: $prayerAreaLabel"
+                        tvHomePrayerCity?.text = "$prayerAreaLabel · Waktu ibadah hari ini"
+                    } else Toast.makeText(this, "Nama kabupaten/kota tidak ditemukan. Silakan isi manual.", Toast.LENGTH_LONG).show()
                 }
             } catch (_: Exception) {
                 runOnUiThread { Toast.makeText(this, "Gagal membaca lokasi. Silakan isi kota manual.", Toast.LENGTH_LONG).show() }
@@ -1020,7 +1084,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshPrayerSchedule() {
         if (!::tvPrayerStatus.isInitialized) return
-        tvPrayerCity.text = "Lokasi: $prayerCity"
+        lastPrayerScheduleDateKey = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date())
+        tvPrayerCity.text = "Lokasi: $prayerAreaLabel"
         tvPrayerStatus.text = "Mengambil jadwal hari ini..."
         ioExecutor.execute {
             var result: JSONObject? = null
@@ -1045,13 +1110,66 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (result != null) {
                     val schedule = result!!.optJSONObject("jadwal")
+                    prayerSchedule = schedule
+                    lastPrayerScheduleDateKey = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date())
                     renderPrayerRows(schedule)
                     val date = "${result!!.optString("tanggal")} ${result!!.optString("periode")}"
-                    tvPrayerStatus.text = "${result!!.optString("kota", prayerCity)} · $date"
+                    tvPrayerStatus.text = "$prayerAreaLabel · $date"
+                    updateHomePrayerCountdown()
                 } else {
-                    tvPrayerStatus.text = "Tidak dapat memuat jadwal: $error"
-                    renderPrayerRows(null)
+                    tvPrayerStatus.text = "Gagal memperbarui jadwal. Jadwal terakhir tetap dipakai. $error"
+                    if (prayerSchedule == null) renderPrayerRows(null)
                 }
+            }
+        }
+    }
+
+    private val prayerNames = listOf("Subuh" to "subuh", "Dzuhur" to "dzuhur", "Ashar" to "ashar", "Maghrib" to "maghrib", "Isya" to "isya")
+
+    private fun parsePrayerTime(value: String?): Calendar? {
+        if (value.isNullOrBlank()) return null
+        val match = Regex("(\\d{1,2}):(\\d{2})").find(value) ?: return null
+        val hour = match.groupValues[1].toIntOrNull() ?: return null
+        val minute = match.groupValues[2].toIntOrNull() ?: return null
+        if (hour !in 0..23 || minute !in 0..59) return null
+        return Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+    }
+
+    private fun updateHomePrayerCountdown() {
+        if (!::tvHomePrayerCountdown.isInitialized) return
+        val schedule = prayerSchedule ?: run { tvHomePrayerCountdown.text = "Jadwal sholat sedang dimuat…"; return }
+        val now = Calendar.getInstance()
+        val upcoming = mutableListOf<Pair<String, Calendar>>()
+        prayerNames.forEach { (name, key) -> parsePrayerTime(schedule.optString(key, null))?.let { upcoming.add(name to it) } }
+        if (upcoming.isEmpty()) { tvHomePrayerCountdown.text = "Waktu sholat belum tersedia"; return }
+        val justEntered = upcoming.firstOrNull { (_, time) -> now.timeInMillis >= time.timeInMillis && now.timeInMillis < time.timeInMillis + 60_000L }
+        if (justEntered != null) {
+            tvHomePrayerCountdown.text = "Waktu ${justEntered.first} telah tiba. Silahkan menunaikan ibadah sholat ${justEntered.first}."
+            return
+        }
+        val next = upcoming.firstOrNull { it.second.timeInMillis > now.timeInMillis }
+            ?: upcoming.first().let { pair -> pair.first to (pair.second.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) } }
+        val diff = (next.second.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
+        val hours = diff / 3_600_000L
+        val minutes = (diff / 60_000L) % 60L
+        val seconds = (diff / 1_000L) % 60L
+        tvHomePrayerCountdown.text = "Menuju ${next.first}\n${hours} jam  ${minutes} menit  ${seconds} detik lagi"
+    }
+
+    // Refresh only two minutes after an actual prayer-time entry, not whenever
+    // the user opens the prayer tab. The trigger is persisted to avoid duplicates.
+    private fun checkPrayerRefreshTriggers() {
+        val schedule = prayerSchedule ?: return
+        val now = Calendar.getInstance()
+        prayerNames.forEach { (name, key) ->
+            val prayerTime = parsePrayerTime(schedule.optString(key, null)) ?: return@forEach
+            val trigger = (prayerTime.clone() as Calendar).apply { add(Calendar.MINUTE, 2) }
+            val triggerKey = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(now.time) + ":" + key
+            if (now.timeInMillis >= trigger.timeInMillis && now.timeInMillis < trigger.timeInMillis + 3 * 60_000L && lastPrayerRefreshTriggerKey != triggerKey) {
+                lastPrayerRefreshTriggerKey = triggerKey
+                refreshPrayerSchedule()
             }
         }
     }
@@ -1143,7 +1261,6 @@ class MainActivity : AppCompatActivity() {
                 tvHeaderTitle.text = "Jadwal Sholat"
                 tvHeaderSub.text = "Waktu ibadah harian"
                 prayerDashboard.visibility = View.VISIBLE
-                refreshPrayerSchedule()
             }
             R.id.nav_quran -> {
                 tvHeaderTitle.text = "Al-Qur'an"
