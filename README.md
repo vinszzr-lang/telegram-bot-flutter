@@ -1,13 +1,21 @@
-# MuslimApk Native 64-bit — Premium UI Edition
+# MuslimApk Native 64-bit — v16.1.0
 
-Proyek ini menggunakan fondasi native Android v15 (Kotlin + XML) dan mempertahankan alur navigasi serta pembaca data yang sudah ada. Pembaruan UI menambahkan dashboard premium bernuansa emerald-gold, akses cepat, lanjut membaca, daftar ayat tersimpan, pencarian ayat, dan palet tema terang/gelap.
+Premium Islamic Android app source project, based on the working v15 native project and the v16 premium UI layer.
 
-## Build APK
+## v16.1.0 updates
+- Smooth content transitions for Home shortcuts, bottom navigation tabs, and Quran reader layer changes.
+- Safe transition cancellation for rapid navigation taps.
+- Stable day-based Ramadan countdown, normalized to midnight and recalculated once per local day.
+- Ramadan countdown positioned near the bottom of Home.
+- More prominent Gregorian and Hijri date panel near the top of Home.
 
-Build release melalui GitHub Actions (`Build MuslimApk Native (64-bit Full Offline)`). Workflow mengunduh dataset Al-Qur’an 114 surah ke `app/src/main/assets/juz/` sebelum menjalankan Gradle. APK release arm64-v8a tersedia sebagai artifact workflow.
+## Build
 
-Build lokal membutuhkan JDK 17, Android SDK (compileSdk 35), dan Gradle 8.9. Jalankan `gradle assembleRelease`.
+The GitHub Actions workflow builds a release APK for `arm64-v8a`. It downloads the Quran data before compiling. To build locally, use Gradle 8.9 and JDK 17:
 
-## Catatan data Qur’an
+```bash
+python3 scripts/fetch_quran_per_juz.py
+gradle assembleRelease --no-daemon
+```
 
-Folder `assets/juz/` memang diisi saat workflow build oleh `scripts/fetch_quran_per_juz.py`; file hasil unduhan tidak disimpan di repository ZIP agar ukuran source tetap kecil. Build lokal harus menjalankan skrip tersebut lebih dulu.
+Output: `app/build/outputs/apk/release/app-release.apk`.

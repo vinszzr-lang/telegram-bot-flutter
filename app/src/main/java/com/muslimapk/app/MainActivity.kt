@@ -150,6 +150,8 @@ class MainActivity : AppCompatActivity() {
     private val juzCache = mutableMapOf<Int, JSONArray>()
 
     private var currentTab = R.id.nav_home
+    private var contentTransitionToken = 0
+    private var lastCalendarUpdateKey = ""
     private var selectedSurah: SurahMeta? = null
     private var showLatin = true
     private var showTrans = true
@@ -188,7 +190,7 @@ class MainActivity : AppCompatActivity() {
             ?: R.id.nav_home
         currentTab = lastTab
         bottomNav.selectedItemId = lastTab
-        showTab(lastTab)
+        showTab(lastTab, animated = false)
         if (savedSurahNo > 0) {
             surahIndex.find { it.no == savedSurahNo }?.let { openSurah(it, prefs.getInt("last_surah_ayat", 1)) }
         }
@@ -275,7 +277,7 @@ class MainActivity : AppCompatActivity() {
         btnThemeTop.setOnClickListener {
             swDark.isChecked = !swDark.isChecked
         }
-        btnSettingsTop.setOnClickListener { showTab(R.id.nav_settings) }
+        btnSettingsTop.setOnClickListener { bottomNav.selectedItemId = R.id.nav_settings }
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
             closeSurah()
         }
@@ -580,16 +582,45 @@ class MainActivity : AppCompatActivity() {
         greeting.addView(makeLabel("ASSALAMU’ALAIKUM", 11f, R.color.accent_text, true))
         greeting.addView(makeLabel("Semoga harimu penuh berkah", 20f, R.color.text_primary, true),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
-        val dateLine = LinearLayout(this).apply {
+        content.addView(greeting)
+
+        // A dedicated dual-calendar panel makes both date systems immediately visible.
+        val calendarCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(ContextCompat.getColor(this@MainActivity, R.color.bg_card))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), ContextCompat.getColor(this@MainActivity, R.color.border_color))
+            }
+            setPadding(dp(15), dp(12), dp(15), dp(12))
+        }
+        calendarCard.addView(makeLabel("KALENDER HARI INI", 10f, R.color.accent_text, true))
+        val calendarRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        tvDate = makeLabel("", 12f, R.color.text_secondary, true)
-        dateLine.addView(tvDate, LinearLayout.LayoutParams(0, -2, 1f))
-        tvHijri = makeLabel("", 12f, R.color.accent_text, true)
-        dateLine.addView(tvHijri)
-        greeting.addView(dateLine, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
-        content.addView(greeting)
+        val gregorianBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tvDate = makeLabel("", 16f, R.color.text_primary, true)
+        gregorianBlock.addView(tvDate)
+        gregorianBlock.addView(makeLabel("Masehi", 10f, R.color.text_secondary),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        calendarRow.addView(gregorianBlock, LinearLayout.LayoutParams(0, -2, 1f))
+        val hijriPill = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply {
+                setColor(ContextCompat.getColor(this@MainActivity, R.color.accent_soft))
+                cornerRadius = dp(13).toFloat()
+            }
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        tvHijri = makeLabel("", 12f, R.color.accent_text, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        hijriPill.addView(tvHijri)
+        hijriPill.addView(makeLabel("Hijriah", 10f, R.color.accent_text),
+            LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(2) })
+        calendarRow.addView(hijriPill)
+        calendarCard.addView(calendarRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
+        content.addView(calendarCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(15) })
 
         // Premium emerald hero with gold accents and a clear primary action.
         val hero = LinearLayout(this).apply {
@@ -646,13 +677,8 @@ class MainActivity : AppCompatActivity() {
         tvClock = makeLabel("00:00", 27f, R.color.accent_text, true)
         timeCopy.addView(tvClock, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
         timeCard.addView(timeCopy, LinearLayout.LayoutParams(0, -2, 1f))
-        val timeDivider = View(this).apply { setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.border_color)) }
-        timeCard.addView(timeDivider, LinearLayout.LayoutParams(dp(1), dp(42)).apply { marginEnd = dp(14) })
-        val ramadanCopy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.END }
-        ramadanCopy.addView(makeLabel("MENUJU RAMADAN", 10f, R.color.text_secondary, true))
-        tvRamadan = makeLabel("Menghitung…", 15f, R.color.accent_text, true)
-        ramadanCopy.addView(tvRamadan, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(5) })
-        timeCard.addView(ramadanCopy)
+        timeCard.addView(makeLabel("Waktu lokal perangkat", 10f, R.color.text_secondary),
+            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) })
         content.addView(timeCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) })
 
         content.addView(makeLabel("Jelajahi fitur", 18f, R.color.text_primary, true),
@@ -777,6 +803,25 @@ class MainActivity : AppCompatActivity() {
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         content.addView(prayerPreview, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
 
+        // Ramadan countdown sits near the bottom as a secondary, clearly-labelled estimate.
+        val ramadanCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0xFF123F32.toInt(), 0xFF0C2D25.toInt())
+            ).apply { cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0x557AC6A3) }
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        val ramadanInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        ramadanInfo.addView(makeRawLabel("🌙 MENUJU RAMADAN", 11f, 0xFFE6D3A5.toInt(), true))
+        ramadanInfo.addView(makeRawLabel("Hitung mundur kalender Hijriah", 10f, 0xFFC5D8CF.toInt()),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        ramadanCard.addView(ramadanInfo, LinearLayout.LayoutParams(0, -2, 1f))
+        tvRamadan = makeRawLabel("Menghitung…", 18f, 0xFFF6E6BE.toInt(), true)
+        ramadanCard.addView(tvRamadan)
+        content.addView(ramadanCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14); bottomMargin = dp(10) })
+
         scroll.addView(content)
         outer.addView(scroll, LinearLayout.LayoutParams(-1, -1))
         return outer
@@ -856,22 +901,46 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateCalendarLabels() {
         if (!::tvDate.isInitialized) return
+
         val now = Date()
-        tvDate.text = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("id", "ID")).format(now)
-        val hijri = IslamicCalendar()
+        val dayKey = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(now)
+        if (dayKey == lastCalendarUpdateKey) return
+        lastCalendarUpdateKey = dayKey
+        tvDate.text = SimpleDateFormat("dd MMMM yyyy", Locale("id", "ID")).format(now)
+
+        // Use one ICU Islamic calendar implementation for both the displayed Hijri
+        // date and the Ramadan estimate. Normalize all fields to local midnight so
+        // seconds/milliseconds from the live clock can never change the day count.
+        val hijriToday = IslamicCalendar().apply {
+            timeInMillis = now.time
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
         val hijriMonths = arrayOf("Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir", "Rajab", "Syaban", "Ramadhan", "Syawal", "Dzulqa'dah", "Dzulhijjah")
-        tvHijri.text = "${hijri.get(Calendar.DAY_OF_MONTH)} ${hijriMonths[hijri.get(Calendar.MONTH)]} ${hijri.get(Calendar.YEAR)} H"
-        val ramadan = IslamicCalendar()
-        ramadan.set(Calendar.MONTH, 8)
-        ramadan.set(Calendar.DAY_OF_MONTH, 1)
-        ramadan.set(Calendar.HOUR_OF_DAY, 0)
-        ramadan.set(Calendar.MINUTE, 0)
-        val today = IslamicCalendar()
-        today.set(Calendar.HOUR_OF_DAY, 0)
-        today.set(Calendar.MINUTE, 0)
-        if (ramadan.timeInMillis < today.timeInMillis) ramadan.set(Calendar.YEAR, ramadan.get(Calendar.YEAR) + 1)
-        val days = ((ramadan.timeInMillis - today.timeInMillis) / 86400000L).toInt().coerceAtLeast(0)
-        tvRamadan.text = if (days == 0) "Selamat menunaikan puasa!" else "$days hari lagi"
+        val hijriMonth = hijriToday.get(Calendar.MONTH).coerceIn(0, hijriMonths.lastIndex)
+        tvHijri.text = "${hijriToday.get(Calendar.DAY_OF_MONTH)} ${hijriMonths[hijriMonth]} ${hijriToday.get(Calendar.YEAR)} H"
+
+        val nextRamadan = (hijriToday.clone() as IslamicCalendar).apply {
+            set(Calendar.MONTH, 8) // Ramadan in the ICU Islamic calendar (zero-based)
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis < hijriToday.timeInMillis) add(Calendar.YEAR, 1)
+        }
+        // ICU's Julian-day field is an integer calendar day, independent of the
+        // current clock time and safe across time-zone/DST offset changes.
+        val todayDay = hijriToday.get(android.icu.util.Calendar.JULIAN_DAY)
+        val ramadanDay = nextRamadan.get(android.icu.util.Calendar.JULIAN_DAY)
+        val days = (ramadanDay - todayDay).coerceAtLeast(0)
+        tvRamadan.text = when (days) {
+            0 -> "Ramadan telah tiba"
+            1 -> "1 hari lagi"
+            else -> "$days hari lagi"
+        }
     }
 
     private fun showCitySetupDialog() {
@@ -1006,7 +1075,44 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showTab(tabId: Int) {
+    /** Smoothly transition the content surface without recreating Activities or views. */
+    private fun animateContentTransition(change: () -> Unit) {
+        val token = ++contentTransitionToken
+        if (!::contentFrame.isInitialized || !contentFrame.isLaidOut || contentFrame.width == 0) {
+            change()
+            return
+        }
+        contentFrame.animate().cancel()
+        contentFrame.animate()
+            .alpha(0.18f)
+            .translationY(dp(9).toFloat())
+            .setDuration(115L)
+            .setInterpolator(AccelerateInterpolator(1.1f))
+            .withEndAction {
+                // Ignore an older animation if the user taps another destination quickly.
+                if (token != contentTransitionToken) return@withEndAction
+                change()
+                contentFrame.alpha = 0.18f
+                contentFrame.translationY = dp(-7).toFloat()
+                contentFrame.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(235L)
+                    .setInterpolator(DecelerateInterpolator(1.5f))
+                    .start()
+            }
+            .start()
+    }
+
+    private fun showTab(tabId: Int, animated: Boolean = true) {
+        if (animated && currentTab != tabId && ::contentFrame.isInitialized) {
+            animateContentTransition { renderTab(tabId) }
+        } else {
+            renderTab(tabId)
+        }
+    }
+
+    private fun renderTab(tabId: Int) {
         currentTab = tabId
         prefs.edit().putInt("last_tab", tabId).apply()
         etSearch.setText("")
@@ -1069,6 +1175,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun openSurah(meta: SurahMeta, targetAyah: Int = 1) {
         val safeTargetAyah = targetAyah.coerceIn(1, meta.ayat)
+        animateContentTransition { renderSurah(meta, safeTargetAyah) }
+    }
+
+    private fun renderSurah(meta: SurahMeta, targetAyah: Int) {
+        val safeTargetAyah = targetAyah.coerceIn(1, meta.ayat)
         selectedSurah = meta
         if (etSearch.text.isNotEmpty()) etSearch.setText("")
         prefs.edit()
@@ -1120,9 +1231,11 @@ class MainActivity : AppCompatActivity() {
     private fun closeSurah() {
         selectedSurah = null
         val targetTab = if (currentTab == R.id.nav_settings) R.id.nav_quran else currentTab
-        currentTab = targetTab
-        bottomNav.selectedItemId = targetTab
-        showTab(targetTab)
+        if (bottomNav.selectedItemId != targetTab) {
+            bottomNav.selectedItemId = targetTab // selection listener animates the layer
+        } else {
+            animateContentTransition { renderTab(targetTab) }
+        }
         updateThemeIcon()
         updateChipStyles()
     }
