@@ -103,17 +103,24 @@ class MainActivity : AppCompatActivity() {
 
     private var currentTab = R.id.nav_quran
     private var selectedSurah: SurahMeta? = null
+    private var isApplyingTheme = false
     private var showLatin = true
     private var showTrans = true
     private var arabSizeSp = 28f
     private var bookmarks = mutableSetOf<String>()
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("selected_surah_no", selectedSurah?.no ?: -1)
+        outState.putInt("current_tab", currentTab)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = getSharedPreferences("muslimapk_prefs", Context.MODE_PRIVATE)
         val isDark = prefs.getBoolean("dark_mode", true)
-        AppCompatDelegate.setDefaultNightMode(
-            if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-        )
+        val mode = if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+        delegate.localNightMode = mode
+        AppCompatDelegate.setDefaultNightMode(mode)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -126,10 +133,15 @@ class MainActivity : AppCompatActivity() {
         loadOfflineData()
         setupListeners()
         updateContinueLabel()
-        val lastTab = prefs.getInt("last_tab", R.id.nav_quran)
+        val savedSurahNo = savedInstanceState?.getInt("selected_surah_no", -1) ?: -1
+        val lastTab = savedInstanceState?.getInt("current_tab", -1)?.takeIf { it != -1 }
+            ?: prefs.getInt("last_tab", R.id.nav_quran)
         currentTab = lastTab
         bottomNav.selectedItemId = lastTab
         showTab(lastTab)
+        if (savedSurahNo > 0) {
+            surahIndex.find { it.no == savedSurahNo }?.let { openSurah(it) }
+        }
         updateThemeIcon()
         updateChipStyles()
         setupSwipeDetector()
@@ -231,6 +243,7 @@ class MainActivity : AppCompatActivity() {
         swTrans.isChecked = showTrans
 
         swDark.setOnCheckedChangeListener { _, checked ->
+            if (isApplyingTheme) return@setOnCheckedChangeListener
             val current = prefs.getBoolean("dark_mode", true)
             if (current != checked) {
                 applyThemeMode(checked, currentTab)
@@ -270,16 +283,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyThemeMode(isDark: Boolean, targetTab: Int) {
+        if (isApplyingTheme) return
+        isApplyingTheme = true
         prefs.edit()
             .putBoolean("dark_mode", isDark)
             .putInt("last_tab", targetTab)
             .commit()
         val desiredMode = if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-        if (AppCompatDelegate.getDefaultNightMode() != desiredMode) {
-            AppCompatDelegate.setDefaultNightMode(desiredMode)
-        } else {
-            recreate()
-        }
+        delegate.localNightMode = desiredMode
+        AppCompatDelegate.setDefaultNightMode(desiredMode)
+        recreate()
     }
 
     private fun setupSwipeDetector() {
@@ -536,10 +549,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun closeSurah() {
         selectedSurah = null
-        val lastTab = prefs.getInt("last_tab", R.id.nav_quran)
+        val savedSurahNo = savedInstanceState?.getInt("selected_surah_no", -1) ?: -1
+        val lastTab = savedInstanceState?.getInt("current_tab", -1)?.takeIf { it != -1 }
+            ?: prefs.getInt("last_tab", R.id.nav_quran)
         currentTab = lastTab
         bottomNav.selectedItemId = lastTab
         showTab(lastTab)
+        if (savedSurahNo > 0) {
+            surahIndex.find { it.no == savedSurahNo }?.let { openSurah(it) }
+        }
         updateThemeIcon()
         updateChipStyles()
         setupSwipeDetector()
