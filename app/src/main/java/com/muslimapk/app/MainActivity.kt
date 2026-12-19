@@ -119,7 +119,8 @@ class MainActivity : AppCompatActivity() {
         prefs = getSharedPreferences("muslimapk_prefs", Context.MODE_PRIVATE)
         val isDark = prefs.getBoolean("dark_mode", true)
         val mode = if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-        delegate.localNightMode = mode
+        // Use one source of truth for the app theme. Mixing localNightMode and
+        // defaultNightMode can trigger competing AppCompat recreations.
         AppCompatDelegate.setDefaultNightMode(mode)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -290,9 +291,11 @@ class MainActivity : AppCompatActivity() {
             .putInt("last_tab", targetTab)
             .commit()
         val desiredMode = if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-        delegate.localNightMode = desiredMode
+        // AppCompat automatically recreates DayNight activities when the
+        // default mode changes. Do not call recreate() as well: the second
+        // recreation was racing the first and made the top-bar switch flicker
+        // back to the previous appearance on some devices.
         AppCompatDelegate.setDefaultNightMode(desiredMode)
-        recreate()
     }
 
     private fun setupSwipeDetector() {
