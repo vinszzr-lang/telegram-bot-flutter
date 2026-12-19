@@ -92,6 +92,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var chipTrans: Chip
     private lateinit var tvArabSizeVal: TextView
     private lateinit var btnThemeTop: ImageButton
+    private lateinit var swDark: MaterialSwitch
     private lateinit var contentFrame: View
     private lateinit var tabSwipeDetector: GestureDetector
     private val tabOrder = listOf(R.id.nav_quran, R.id.nav_hadis, R.id.nav_doa, R.id.nav_settings)
@@ -103,7 +104,6 @@ class MainActivity : AppCompatActivity() {
 
     private var currentTab = R.id.nav_quran
     private var selectedSurah: SurahMeta? = null
-    private var isApplyingTheme = false
     private var showLatin = true
     private var showTrans = true
     private var arabSizeSp = 28f
@@ -119,9 +119,10 @@ class MainActivity : AppCompatActivity() {
         prefs = getSharedPreferences("muslimapk_prefs", Context.MODE_PRIVATE)
         val isDark = prefs.getBoolean("dark_mode", true)
         val mode = if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-        // Use one source of truth for the app theme. Mixing localNightMode and
-        // defaultNightMode can trigger competing AppCompat recreations.
-        AppCompatDelegate.setDefaultNightMode(mode)
+        // Keep the preference scoped to this Activity. Setting the global mode
+        // while this Activity is being recreated can cause competing delegates
+        // (and a rapid flash back to the previous palette).
+        delegate.localNightMode = mode
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -202,8 +203,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        findViewById<ImageButton>(R.id.btnThemeTop).setOnClickListener {
-            toggleDarkMode()
+        // The top-bar button deliberately drives the exact same MaterialSwitch
+        // listener used by Settings, so both controls share one code path.
+        swDark = findViewById(R.id.swDark)
+        btnThemeTop.setOnClickListener {
+            swDark.isChecked = !swDark.isChecked
         }
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
             closeSurah()
@@ -236,7 +240,6 @@ class MainActivity : AppCompatActivity() {
             refreshCurrentList()
         }
 
-        val swDark = findViewById<MaterialSwitch>(R.id.swDark)
         val swLatin = findViewById<MaterialSwitch>(R.id.swLatin)
         val swTrans = findViewById<MaterialSwitch>(R.id.swTrans)
         swDark.isChecked = prefs.getBoolean("dark_mode", true)
@@ -244,7 +247,6 @@ class MainActivity : AppCompatActivity() {
         swTrans.isChecked = showTrans
 
         swDark.setOnCheckedChangeListener { _, checked ->
-            if (isApplyingTheme) return@setOnCheckedChangeListener
             val current = prefs.getBoolean("dark_mode", true)
             if (current != checked) {
                 applyThemeMode(checked, currentTab)
@@ -278,24 +280,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun toggleDarkMode() {
-        val next = !prefs.getBoolean("dark_mode", true)
-        applyThemeMode(next, currentTab)
-    }
-
     private fun applyThemeMode(isDark: Boolean, targetTab: Int) {
-        if (isApplyingTheme) return
-        isApplyingTheme = true
-        prefs.edit()
+        val current = prefs.getBoolean("dark_mode", true)
+        if (current == isDark) return
+
+        // Persist synchronously before changing the delegate so the new
+        // Activity instance always reads the selected mode during onCreate.
+        val saved = prefs.edit()
             .putBoolean("dark_mode", isDark)
             .putInt("last_tab", targetTab)
             .commit()
+        if (!saved) {
+            Toast.makeText(this, "Gagal menyimpan tema", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val desiredMode = if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-        // AppCompat automatically recreates DayNight activities when the
-        // default mode changes. Do not call recreate() as well: the second
-        // recreation was racing the first and made the top-bar switch flicker
-        // back to the previous appearance on some devices.
-        AppCompatDelegate.setDefaultNightMode(desiredMode)
+
+        // Change only this Activity's delegate. AppCompat applies DayNight and
+        // recreates the Activity when needed; do not also change the global
+        // default or call recreate(), which can race and restore stale UI.
+        delegate.localNightMode = desiredMode
     }
 
     private fun setupSwipeDetector() {
