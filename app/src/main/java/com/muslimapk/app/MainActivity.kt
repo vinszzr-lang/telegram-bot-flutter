@@ -1,720 +1,652 @@
 package com.muslimapk.app
 
-import android.content.ClipData
-import android.content.ClipboardManager
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.location.Geocoder
+import android.location.LocationManager
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
-import android.util.TypedValue
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import kotlin.math.abs
-import androidx.core.content.ContextCompat
-import android.view.MotionEvent
-import android.view.GestureDetector
-import android.view.animation.AccelerateInterpolator
-import android.view.animation.DecelerateInterpolator
-import android.content.res.ColorStateList
+import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.chip.Chip
-import com.google.android.material.materialswitch.MaterialSwitch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.chrono.HijrahChronology
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoField
+import java.time.temporal.ChronoUnit
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
 
-data class SurahMeta(
-    val no: Int,
-    val nama: String,
-    val arab: String,
-    val arti: String,
-    val turun: String,
-    val ayat: Int,
-    val juzList: List<Int>
+data class AyahItem(
+    val number: Int,
+    val arabic: String,
+    val latin: String,
+    val translation: String
 )
 
-data class AyatItem(
-    val surah: Int,
-    val nama: String,
-    val no: Int,
-    val arab: String,
-    val latin: String,
-    val arti: String
-)
-
-data class TextCardItem(
-    val title: String,
-    val subtitle: String,
-    val badge: String,
-    val arab: String,
-    val latin: String,
-    val arti: String
+data class SurahEntry(
+    val number: Int,
+    val nameLatin: String,
+    val nameArabic: String,
+    val ayahs: List<AyahItem>
 )
 
 class MainActivity : AppCompatActivity() {
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .build()
+
     private lateinit var prefs: SharedPreferences
-    private lateinit var recyclerView: RecyclerView
-    private lateinit var homeHeader: LinearLayout
-    private lateinit var surahHeader: LinearLayout
-    private lateinit var toggleBar: LinearLayout
-    private lateinit var heroContainer: LinearLayout
-    private lateinit var searchContainer: LinearLayout
-    private lateinit var listContainer: LinearLayout
-    private lateinit var settingsContainer: ScrollView
-    private lateinit var surahNavBar: LinearLayout
+    private lateinit var viewPager: ViewPager2
     private lateinit var bottomNav: BottomNavigationView
-    private lateinit var etSearch: EditText
+    private lateinit var readerContainer: LinearLayout
+    private lateinit var rvAyahs: RecyclerView
     private lateinit var tvHeaderTitle: TextView
-    private lateinit var tvHeaderSub: TextView
-    private lateinit var tvSurahTitle: TextView
-    private lateinit var tvSurahSub: TextView
-    private lateinit var tvContinue: TextView
-    private lateinit var btnPrevSurah: MaterialButton
-    private lateinit var btnNextSurah: MaterialButton
-    private lateinit var chipLatin: Chip
-    private lateinit var chipTrans: Chip
-    private lateinit var tvArabSizeVal: TextView
-    private lateinit var btnThemeTop: ImageButton
-    private lateinit var swDark: MaterialSwitch
-    private lateinit var contentFrame: View
-    private lateinit var tabSwipeDetector: GestureDetector
-    private val tabOrder = listOf(R.id.nav_quran, R.id.nav_hadis, R.id.nav_doa, R.id.nav_settings)
+    private lateinit var btnThemeToggle: ImageButton
+    private lateinit var btnToggleLatin: MaterialButton
+    private lateinit var btnToggleTranslation: MaterialButton
 
-    private val surahIndex = mutableListOf<SurahMeta>()
-    private val doaList = mutableListOf<TextCardItem>()
-    private val hadisList = mutableListOf<TextCardItem>()
-    private val juzCache = mutableMapOf<Int, JSONArray>()
-
-    private var currentTab = R.id.nav_quran
-    private var selectedSurah: SurahMeta? = null
     private var showLatin = true
-    private var showTrans = true
-    private var arabSizeSp = 28f
-    private var bookmarks = mutableSetOf<String>()
+    private var showTranslation = true
+    private var surahs: List<SurahEntry> = emptyList()
+    private var doaList: List<Pair<String, String>> = emptyList()
+    private var haditsList: List<Pair<String, String>> = emptyList()
+    private var ayahAdapter: AyahAdapter? = null
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putInt("selected_surah_no", selectedSurah?.no ?: -1)
-        outState.putInt("current_tab", currentTab)
+    private val clockHandler = Handler(Looper.getMainLooper())
+    private var homeClockView: TextView? = null
+    private var homeDateView: TextView? = null
+    private var homeHijriView: TextView? = null
+    private var homeRamadhanView: TextView? = null
+    private var sholatCityView: TextView? = null
+    private var sholatGridView: TextView? = null
+
+    private val locationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            detectCityFromLocationAndFetch()
+        } else {
+            Toast.makeText(this, "Izin lokasi ditolak. Memakai kota tersimpan.", Toast.LENGTH_SHORT).show()
+            fetchJadwalSholat(getSavedCity())
+        }
+    }
+
+    private val clockRunnable = object : Runnable {
+        override fun run() {
+            updateHomeClockAndCountdown()
+            clockHandler.postDelayed(this, 1000L)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = getSharedPreferences("muslimapk_prefs", Context.MODE_PRIVATE)
-        val isDark = prefs.getBoolean("dark_mode", true)
-        val mode = if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-        // Keep the preference scoped to this Activity. Setting the global mode
-        // while this Activity is being recreated can cause competing delegates
-        // (and a rapid flash back to the previous palette).
-        delegate.localNightMode = mode
+        val isDark = prefs.getBoolean("dark_mode", false)
+        AppCompatDelegate.setDefaultNightMode(
+            if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+        )
+
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        loadOfflineDataJson()
+
+        viewPager = findViewById(R.id.viewPager)
+        bottomNav = findViewById(R.id.bottomNav)
+        readerContainer = findViewById(R.id.readerContainer)
+        rvAyahs = findViewById(R.id.rvAyahs)
+        tvHeaderTitle = findViewById(R.id.tvHeaderTitle)
+        btnThemeToggle = findViewById(R.id.btnThemeToggle)
+        btnToggleLatin = findViewById(R.id.btnToggleLatin)
+        btnToggleTranslation = findViewById(R.id.btnToggleTranslation)
+
         showLatin = prefs.getBoolean("show_latin", true)
-        showTrans = prefs.getBoolean("show_trans", true)
-        arabSizeSp = prefs.getFloat("arab_size", 28f)
-        bookmarks = prefs.getStringSet("bookmarks", emptySet())?.toMutableSet() ?: mutableSetOf()
+        showTranslation = prefs.getBoolean("show_translation", true)
+        updateReaderToggleButtons()
 
-        bindViews()
-        loadOfflineData()
-        setupListeners()
-        updateContinueLabel()
-        val savedSurahNo = savedInstanceState?.getInt("selected_surah_no", -1) ?: -1
-        val lastTab = savedInstanceState?.getInt("current_tab", -1)?.takeIf { it != -1 }
-            ?: prefs.getInt("last_tab", R.id.nav_quran)
-        currentTab = lastTab
-        bottomNav.selectedItemId = lastTab
-        showTab(lastTab)
-        if (savedSurahNo > 0) {
-            surahIndex.find { it.no == savedSurahNo }?.let { openSurah(it) }
+        setupHeaderActions()
+        setupViewPagerAndNav()
+        setupReaderControls()
+
+        viewPager.setCurrentItem(0, false)
+        bottomNav.selectedItemId = R.id.nav_home
+
+        fetchJadwalSholat(getSavedCity())
+    }
+
+    private fun loadOfflineDataJson() {
+        try {
+            val raw = assets.open("data.json").bufferedReader().use { it.readText() }
+            val root = JSONObject(raw)
+
+            val parsedSurahs = mutableListOf<SurahEntry>()
+            val sArr = root.optJSONArray("surahs") ?: JSONArray()
+            for (i in 0 until sArr.length()) {
+                val obj = sArr.optJSONObject(i) ?: continue
+                val num = obj.optInt("number", i + 1)
+                val nameLatin = obj.optString("name_latin", obj.optString("name", "Surah $num"))
+                val nameArabic = obj.optString("name_arabic", "")
+                val ayahs = mutableListOf<AyahItem>()
+                val aArr = obj.optJSONArray("ayahs") ?: JSONArray()
+                for (j in 0 until aArr.length()) {
+                    val aObj = aArr.optJSONObject(j) ?: continue
+                    ayahs.add(
+                        AyahItem(
+                            number = aObj.optInt("number", j + 1),
+                            arabic = aObj.optString("arabic", aObj.optString("ar", "")),
+                            latin = aObj.optString("latin", aObj.optString("tr", "")),
+                            translation = aObj.optString("translation", aObj.optString("id", ""))
+                        )
+                    )
+                }
+                if (ayahs.isEmpty()) {
+                    ayahs.add(AyahItem(1, "بِسْمِ اللَّهِ", "Bismillah", "Data ayat tersedia di folder assets/juz."))
+                }
+                parsedSurahs.add(SurahEntry(num, nameLatin, nameArabic, ayahs))
+            }
+            surahs = if (parsedSurahs.isNotEmpty()) parsedSurahs else defaultSurahs()
+
+            doaList = parsePairs(root.optJSONArray("doa"), listOf(
+                "Doa Sebelum Makan" to "Bismillahirrahmanirrahim",
+                "Doa Sesudah Makan" to "Alhamdulillahilladzi ath'amana wa saqana"
+            ))
+            haditsList = parsePairs(root.optJSONArray("hadits"), listOf(
+                "Niat" to "Sesungguhnya amal tergantung pada niatnya. (HR. Bukhari & Muslim)"
+            ))
+        } catch (_: Exception) {
+            surahs = defaultSurahs()
+            doaList = listOf("Doa Sebelum Makan" to "Bismillahirrahmanirrahim")
+            haditsList = listOf("Niat" to "Sesungguhnya amal tergantung pada niatnya.")
         }
-        updateThemeIcon()
-        updateChipStyles()
-        setupSwipeDetector()
+    }
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (selectedSurah != null) {
-                    closeSurah()
-                } else {
-                    finish()
+    private fun parsePairs(arr: JSONArray?, fallback: List<Pair<String, String>>): List<Pair<String, String>> {
+        if (arr == null || arr.length() == 0) return fallback
+        val out = mutableListOf<Pair<String, String>>()
+        for (i in 0 until arr.length()) {
+            val item = arr.opt(i)
+            if (item is JSONObject) {
+                val title = item.optString("title", item.optString("name", "Item ${i + 1}"))
+                val body = item.optString("translation", item.optString("text", item.optString("meaning", "")))
+                out.add(title to body)
+            }
+        }
+        return if (out.isNotEmpty()) out else fallback
+    }
+
+    private fun defaultSurahs(): List<SurahEntry> = listOf(
+        SurahEntry(1, "Al-Fatihah", "الفاتحة", (1..7).map { AyahItem(it, "بِسْمِ اللَّهِ", "Bismillah", "Ayat ke-$it") }),
+        SurahEntry(2, "Al-Baqarah", "البقرة", (1..10).map { AyahItem(it, "الم ذَلِكَ الْكِتَابُ", "Alif Lam Mim", "Ayat ke-$it") })
+    )
+
+    override fun onStart() {
+        super.onStart()
+        clockHandler.post(clockRunnable)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        clockHandler.removeCallbacks(clockRunnable)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        scope.cancel()
+    }
+
+    private fun setupHeaderActions() {
+        updateThemeIcon()
+        btnThemeToggle.setOnClickListener {
+            val nextDark = !prefs.getBoolean("dark_mode", false)
+            prefs.edit().putBoolean("dark_mode", nextDark).apply()
+            AppCompatDelegate.setDefaultNightMode(
+                if (nextDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+            )
+            updateThemeIcon()
+        }
+        findViewById<ImageButton>(R.id.btnSettings).setOnClickListener {
+            showSettingsDialog()
+        }
+    }
+
+    private fun updateThemeIcon() {
+        val isDark = prefs.getBoolean("dark_mode", false)
+        btnThemeToggle.setImageResource(if (isDark) R.drawable.ic_sun else R.drawable.ic_moon)
+    }
+
+    private fun setupViewPagerAndNav() {
+        viewPager.adapter = MainTabAdapter()
+        viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                super.onPageSelected(position)
+                readerContainer.visibility = View.GONE
+                viewPager.visibility = View.VISIBLE
+                val navId = when (position) {
+                    0 -> R.id.nav_home
+                    1 -> R.id.nav_quran
+                    2 -> R.id.nav_sholat
+                    3 -> R.id.nav_doa
+                    else -> R.id.nav_hadits
+                }
+                if (bottomNav.selectedItemId != navId) {
+                    bottomNav.selectedItemId = navId
+                }
+                tvHeaderTitle.text = when (position) {
+                    0 -> "Home • MuslimApk"
+                    1 -> "Al-Qur'an"
+                    2 -> "Jadwal Sholat"
+                    3 -> "Doa Harian"
+                    else -> "Hadits Pilihan"
                 }
             }
         })
-    }
-
-    private fun bindViews() {
-        recyclerView = findViewById(R.id.recyclerView)
-        recyclerView.layoutManager = LinearLayoutManager(this)
-        homeHeader = findViewById(R.id.homeHeader)
-        surahHeader = findViewById(R.id.surahHeader)
-        toggleBar = findViewById(R.id.toggleBar)
-        heroContainer = findViewById(R.id.heroContainer)
-        searchContainer = findViewById(R.id.searchContainer)
-        listContainer = findViewById(R.id.listContainer)
-        settingsContainer = findViewById(R.id.settingsContainer)
-        surahNavBar = findViewById(R.id.surahNavBar)
-        bottomNav = findViewById(R.id.bottomNav)
-        etSearch = findViewById(R.id.etSearch)
-        tvHeaderTitle = findViewById(R.id.tvHeaderTitle)
-        tvHeaderSub = findViewById(R.id.tvHeaderSub)
-        tvSurahTitle = findViewById(R.id.tvSurahTitle)
-        tvSurahSub = findViewById(R.id.tvSurahSub)
-        tvContinue = findViewById(R.id.tvContinue)
-        btnPrevSurah = findViewById(R.id.btnPrevSurah)
-        btnNextSurah = findViewById(R.id.btnNextSurah)
-        chipLatin = findViewById(R.id.chipLatin)
-        chipTrans = findViewById(R.id.chipTrans)
-        tvArabSizeVal = findViewById(R.id.tvArabSizeVal)
-        btnThemeTop = findViewById(R.id.btnThemeTop)
-        contentFrame = findViewById(R.id.contentFrame)
-
-        chipLatin.isChecked = showLatin
-        chipTrans.isChecked = showTrans
-        tvArabSizeVal.text = "${arabSizeSp.toInt()}sp"
-
-        val density = resources.displayMetrics.density
-        val pad10 = (10 * density).toInt()
-        val pad8 = (8 * density).toInt()
-        val rootView = findViewById<View>(android.R.id.content)
-        ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, insets ->
-            val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            homeHeader.updatePadding(top = sysBars.top + pad10, bottom = pad10)
-            surahHeader.updatePadding(top = sysBars.top + pad8, bottom = pad8)
-            bottomNav.updatePadding(bottom = sysBars.bottom)
-            insets
-        }
-    }
-
-    private fun setupListeners() {
-        // The top-bar button deliberately drives the exact same MaterialSwitch
-        // listener used by Settings, so both controls share one code path.
-        swDark = findViewById(R.id.swDark)
-        btnThemeTop.setOnClickListener {
-            swDark.isChecked = !swDark.isChecked
-        }
-        findViewById<ImageButton>(R.id.btnBack).setOnClickListener {
-            closeSurah()
-        }
-        findViewById<ImageButton>(R.id.btnFontMinus).setOnClickListener {
-            changeArabSize(-2f)
-        }
-        findViewById<ImageButton>(R.id.btnFontPlus).setOnClickListener {
-            changeArabSize(2f)
-        }
-        findViewById<ImageButton>(R.id.btnSurahBookmark).setOnClickListener {
-            selectedSurah?.let { toggleBookmark(it.no, it.nama, 1) }
-        }
-        findViewById<LinearLayout>(R.id.continueCard).setOnClickListener {
-            val no = prefs.getInt("last_surah_no", 1)
-            val meta = surahIndex.find { it.no == no } ?: surahIndex.firstOrNull()
-            meta?.let { openSurah(it) }
-        }
-
-        chipLatin.setOnCheckedChangeListener { _, checked ->
-            showLatin = checked
-            prefs.edit().putBoolean("show_latin", showLatin).apply()
-            updateChipStyles()
-            refreshCurrentList()
-        }
-        chipTrans.setOnCheckedChangeListener { _, checked ->
-            showTrans = checked
-            prefs.edit().putBoolean("show_trans", showTrans).apply()
-            updateChipStyles()
-            refreshCurrentList()
-        }
-
-        val swLatin = findViewById<MaterialSwitch>(R.id.swLatin)
-        val swTrans = findViewById<MaterialSwitch>(R.id.swTrans)
-        swDark.isChecked = prefs.getBoolean("dark_mode", true)
-        swLatin.isChecked = showLatin
-        swTrans.isChecked = showTrans
-
-        swDark.setOnCheckedChangeListener { _, checked ->
-            val current = prefs.getBoolean("dark_mode", true)
-            if (current != checked) {
-                applyThemeMode(checked, currentTab)
-            }
-        }
-        swLatin.setOnCheckedChangeListener { _, checked ->
-            showLatin = checked
-            chipLatin.isChecked = checked
-            prefs.edit().putBoolean("show_latin", checked).apply()
-        }
-        swTrans.setOnCheckedChangeListener { _, checked ->
-            showTrans = checked
-            chipTrans.isChecked = checked
-            prefs.edit().putBoolean("show_trans", checked).apply()
-        }
-        findViewById<MaterialButton>(R.id.btnArabDec).setOnClickListener { changeArabSize(-2f) }
-        findViewById<MaterialButton>(R.id.btnArabInc).setOnClickListener { changeArabSize(2f) }
-
-        etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                refreshCurrentList()
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
 
         bottomNav.setOnItemSelectedListener { item ->
-            selectedSurah = null
-            showTab(item.itemId)
+            readerContainer.visibility = View.GONE
+            viewPager.visibility = View.VISIBLE
+            val targetPage = when (item.itemId) {
+                R.id.nav_home -> 0
+                R.id.nav_quran -> 1
+                R.id.nav_sholat -> 2
+                R.id.nav_doa -> 3
+                else -> 4
+            }
+            if (viewPager.currentItem != targetPage) {
+                viewPager.setCurrentItem(targetPage, true)
+            }
             true
         }
     }
 
-    private fun applyThemeMode(isDark: Boolean, targetTab: Int) {
-        val current = prefs.getBoolean("dark_mode", true)
-        if (current == isDark) return
-
-        // Persist synchronously before changing the delegate so the new
-        // Activity instance always reads the selected mode during onCreate.
-        val saved = prefs.edit()
-            .putBoolean("dark_mode", isDark)
-            .putInt("last_tab", targetTab)
-            .commit()
-        if (!saved) {
-            Toast.makeText(this, "Gagal menyimpan tema", Toast.LENGTH_SHORT).show()
-            return
+    private fun setupReaderControls() {
+        findViewById<ImageButton>(R.id.btnBackSurah).setOnClickListener {
+            readerContainer.visibility = View.GONE
+            viewPager.visibility = View.VISIBLE
         }
 
-        val desiredMode = if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+        btnToggleLatin.setOnClickListener {
+            showLatin = !showLatin
+            prefs.edit().putBoolean("show_latin", showLatin).apply()
+            updateReaderToggleButtons()
+            preserveScrollAndRefreshAyahs()
+        }
 
-        // Change only this Activity's delegate. AppCompat applies DayNight and
-        // recreates the Activity when needed; do not also change the global
-        // default or call recreate(), which can race and restore stale UI.
-        delegate.localNightMode = desiredMode
+        btnToggleTranslation.setOnClickListener {
+            showTranslation = !showTranslation
+            prefs.edit().putBoolean("show_translation", showTranslation).apply()
+            updateReaderToggleButtons()
+            preserveScrollAndRefreshAyahs()
+        }
     }
 
-    private fun setupSwipeDetector() {
-        tabSwipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(
-                e1: MotionEvent?,
-                e2: MotionEvent,
-                velocityX: Float,
-                velocityY: Float
-            ): Boolean {
-                if (selectedSurah != null || e1 == null) return false
-                val dx = e2.x - e1.x
-                val dy = e2.y - e1.y
-                if (abs(dx) < 110 || abs(dx) <= abs(dy) * 1.2f) return false
-                val idx = tabOrder.indexOf(currentTab).coerceAtLeast(0)
-                val direction = if (dx < 0) 1 else -1
-                val nextIdx = idx + direction
-                if (nextIdx in tabOrder.indices) {
-                    animateTabSwipe(direction, tabOrder[nextIdx])
-                    return true
+    private fun preserveScrollAndRefreshAyahs() {
+        val lm = rvAyahs.layoutManager as? LinearLayoutManager ?: return
+        val anchorPos = lm.findFirstVisibleItemPosition()
+        val anchorOffset = lm.findViewByPosition(anchorPos)?.top ?: 0
+
+        ayahAdapter?.updateVisibility(showLatin, showTranslation)
+        rvAyahs.post {
+            if (anchorPos != RecyclerView.NO_POSITION) {
+                lm.scrollToPositionWithOffset(anchorPos, anchorOffset)
+            }
+        }
+    }
+
+    private fun updateReaderToggleButtons() {
+        val offColor = ContextCompat.getColor(this, R.color.toggle_off_gray)
+        val activeColor = ContextCompat.getColor(this, R.color.emerald_primary)
+        btnToggleLatin.backgroundTintList = ColorStateList.valueOf(if (showLatin) activeColor else offColor)
+        btnToggleTranslation.backgroundTintList = ColorStateList.valueOf(if (showTranslation) activeColor else offColor)
+    }
+
+    private fun openSurahReader(entry: SurahEntry) {
+        findViewById<TextView>(R.id.tvReaderTitle).text = "${entry.number}. ${entry.nameLatin}"
+        rvAyahs.layoutManager = LinearLayoutManager(this)
+        ayahAdapter = AyahAdapter(entry.ayahs, showLatin, showTranslation)
+        rvAyahs.adapter = ayahAdapter
+
+        viewPager.visibility = View.GONE
+        readerContainer.visibility = View.VISIBLE
+        readerContainer.alpha = 0f
+        readerContainer.animate().alpha(1f).setDuration(180L).start()
+    }
+
+    private fun updateHomeClockAndCountdown() {
+        val now = Date()
+        homeClockView?.text = SimpleDateFormat("HH:mm:ss", Locale("id", "ID")).format(now)
+        homeDateView?.text = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("id", "ID")).format(now)
+
+        try {
+            val today = LocalDate.now(ZoneId.systemDefault())
+            val hijri = HijrahChronology.INSTANCE.date(today)
+            val hijriFmt = DateTimeFormatter.ofPattern("dd MMMM yyyy 'H'", Locale("id", "ID"))
+            homeHijriView?.text = "Hijriah: ${hijriFmt.format(hijri)}"
+
+            var targetYear = hijri.get(ChronoField.YEAR)
+            var targetRamadhan = HijrahChronology.INSTANCE.date(targetYear, 9, 1)
+            if (!LocalDate.from(targetRamadhan).isAfter(today)) {
+                targetYear += 1
+                targetRamadhan = HijrahChronology.INSTANCE.date(targetYear, 9, 1)
+            }
+            val targetDt = LocalDate.from(targetRamadhan).atStartOfDay(ZoneId.systemDefault())
+            val nowDt = LocalDateTime.now(ZoneId.systemDefault()).atZone(ZoneId.systemDefault())
+            val totalSec = ChronoUnit.SECONDS.between(nowDt, targetDt).coerceAtLeast(0L)
+            val days = totalSec / 86400
+            val hours = (totalSec % 86400) / 3600
+            val mins = (totalSec % 3600) / 60
+            val secs = totalSec % 60
+            homeRamadhanView?.text = "Hitung Mundur Ramadhan: ${days}h ${hours}j ${mins}m ${secs}d"
+        } catch (_: Exception) {
+            homeHijriView?.text = "Hijriah: Kalender Islam"
+            homeRamadhanView?.text = "Hitung Mundur Ramadhan: Aktif"
+        }
+    }
+
+    private fun getSavedCity(): String = prefs.getString("city", "Blitar") ?: "Blitar"
+
+    private fun showSettingsDialog() {
+        val input = EditText(this).apply {
+            setText(getSavedCity())
+            hint = "Nama kota (contoh: Blitar)"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Pengaturan Kota Jadwal Sholat")
+            .setView(input)
+            .setPositiveButton("Simpan") { _, _ ->
+                val city = input.text.toString().trim().ifEmpty { "Blitar" }
+                prefs.edit().putString("city", city).apply()
+                fetchJadwalSholat(city)
+            }
+            .setNeutralButton("Gunakan Lokasi") { _, _ -> requestLocationAndFetch() }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun requestLocationAndFetch() {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED) {
+            detectCityFromLocationAndFetch()
+        } else {
+            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun detectCityFromLocationAndFetch() {
+        val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+            ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+        if (loc == null) {
+            Toast.makeText(this, "Lokasi belum tersedia, pakai ${getSavedCity()}", Toast.LENGTH_SHORT).show()
+            fetchJadwalSholat(getSavedCity())
+            return
+        }
+        scope.launch {
+            val city = withContext(Dispatchers.IO) {
+                try {
+                    @Suppress("DEPRECATION")
+                    val list = Geocoder(this@MainActivity, Locale("id", "ID")).getFromLocation(loc.latitude, loc.longitude, 1)
+                    list?.firstOrNull()?.subAdminArea?.replace("Kabupaten ", "")
+                        ?: list?.firstOrNull()?.locality
+                        ?: getSavedCity()
+                } catch (_: Exception) {
+                    getSavedCity()
                 }
-                return false
             }
-        })
-    }
-
-    private fun animateTabSwipe(direction: Int, nextTabId: Int) {
-        val widthPx = contentFrame.width.takeIf { it > 0 }?.toFloat() ?: 720f
-        val shift = widthPx * 0.16f
-        contentFrame.animate().cancel()
-        contentFrame.animate()
-            .translationX(-direction * shift)
-            .alpha(0.15f)
-            .setDuration(140L)
-            .setInterpolator(AccelerateInterpolator(1.2f))
-            .withLayer()
-            .withEndAction {
-                bottomNav.selectedItemId = nextTabId
-                contentFrame.translationX = direction * shift
-                contentFrame.alpha = 0.15f
-                contentFrame.animate()
-                    .translationX(0f)
-                    .alpha(1f)
-                    .setDuration(240L)
-                    .setInterpolator(DecelerateInterpolator(1.8f))
-                    .withLayer()
-                    .start()
-            }
-            .start()
-    }
-
-    private fun updateThemeIcon() {
-        val isDark = prefs.getBoolean("dark_mode", true)
-        btnThemeTop.setImageResource(if (isDark) R.drawable.ic_moon else R.drawable.ic_sun)
-    }
-
-    private fun updateChipStyles() {
-        val activeBg = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.accent))
-        val activeText = ContextCompat.getColor(this, R.color.on_accent)
-        val inactiveBg = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.chip_inactive_bg))
-        val inactiveText = ContextCompat.getColor(this, R.color.chip_inactive_text)
-
-        chipLatin.chipBackgroundColor = if (chipLatin.isChecked) activeBg else inactiveBg
-        chipLatin.setTextColor(if (chipLatin.isChecked) activeText else inactiveText)
-
-        chipTrans.chipBackgroundColor = if (chipTrans.isChecked) activeBg else inactiveBg
-        chipTrans.setTextColor(if (chipTrans.isChecked) activeText else inactiveText)
-    }
-
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (selectedSurah == null && ::tabSwipeDetector.isInitialized) {
-            tabSwipeDetector.onTouchEvent(ev)
-        }
-        return super.dispatchTouchEvent(ev)
-    }
-
-    private fun changeArabSize(delta: Float) {
-        arabSizeSp = (arabSizeSp + delta).coerceIn(18f, 44f)
-        prefs.edit().putFloat("arab_size", arabSizeSp).apply()
-        tvArabSizeVal.text = "${arabSizeSp.toInt()}sp"
-        refreshCurrentList()
-    }
-
-    private fun loadOfflineData() {
-        try {
-            val idxText = assets.open("juz/surah_index.json").bufferedReader().use { it.readText() }
-            val arr = JSONArray(idxText)
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val juzArr = obj.getJSONArray("juz")
-                val juzList = mutableListOf<Int>()
-                for (j in 0 until juzArr.length()) juzList.add(juzArr.getInt(j))
-                surahIndex.add(
-                    SurahMeta(
-                        no = obj.getInt("no"),
-                        nama = obj.getString("nama"),
-                        arab = obj.optString("arab", ""),
-                        arti = obj.getString("arti"),
-                        turun = obj.getString("turun"),
-                        ayat = obj.getInt("ayat"),
-                        juzList = juzList
-                    )
-                )
-            }
-        } catch (_: Exception) {
-        }
-
-        try {
-            val dataText = assets.open("data.json").bufferedReader().use { it.readText() }
-            val root = JSONObject(dataText)
-            val doas = root.getJSONArray("doa")
-            for (i in 0 until doas.length()) {
-                val d = doas.getJSONObject(i)
-                doaList.add(
-                    TextCardItem(
-                        title = d.getString("judul"),
-                        subtitle = "Doa Harian",
-                        badge = d.getString("kategori"),
-                        arab = d.getString("arab"),
-                        latin = d.getString("latin"),
-                        arti = d.getString("arti")
-                    )
-                )
-            }
-            val hadits = root.getJSONArray("hadits")
-            for (i in 0 until hadits.length()) {
-                val h = hadits.getJSONObject(i)
-                hadisList.add(
-                    TextCardItem(
-                        title = "#${h.getInt("no")} ${h.getString("judul")}",
-                        subtitle = h.getString("riwayat"),
-                        badge = "Hadis",
-                        arab = h.getString("arab"),
-                        latin = h.getString("latin"),
-                        arti = h.getString("arti")
-                    )
-                )
-            }
-        } catch (_: Exception) {
+            prefs.edit().putString("city", city).apply()
+            fetchJadwalSholat(city)
         }
     }
 
-    private fun loadJuzJson(juzNo: Int): JSONArray? {
-        juzCache[juzNo]?.let { return it }
-        return try {
-            val text = assets.open("juz/juz_$juzNo.json").bufferedReader().use { it.readText() }
-            val arr = JSONArray(text)
-            juzCache[juzNo] = arr
-            arr
-        } catch (_: Exception) {
-            null
-        }
-    }
+    private fun fetchJadwalSholat(city: String) {
+        sholatCityView?.text = "Kota: $city (Memuat...)"
+        val cached = prefs.getString("sholat_cache_$city", null)
+        if (cached != null) renderJadwalJson(cached)
 
-    private fun updateContinueLabel() {
-        val nama = prefs.getString("last_surah_nama", "Al-Fatihah") ?: "Al-Fatihah"
-        val ayat = prefs.getInt("last_surah_ayat", 1)
-        tvContinue.text = "$nama · ayat $ayat"
-    }
-
-    private fun showTab(tabId: Int) {
-        currentTab = tabId
-        prefs.edit().putInt("last_tab", tabId).apply()
-        homeHeader.visibility = View.VISIBLE
-        surahHeader.visibility = View.GONE
-        toggleBar.visibility = View.GONE
-        surahNavBar.visibility = View.GONE
-
-        if (tabId == R.id.nav_settings) {
-            tvHeaderTitle.text = "Pengaturan"
-            tvHeaderSub.text = "Tampilan & Preferensi"
-            listContainer.visibility = View.GONE
-            settingsContainer.visibility = View.VISIBLE
-            return
-        }
-
-        listContainer.visibility = View.VISIBLE
-        settingsContainer.visibility = View.GONE
-        etSearch.setText("")
-
-        when (tabId) {
-            R.id.nav_quran -> {
-                tvHeaderTitle.text = "MuslimApk"
-                tvHeaderSub.text = "Al-Qur'an · Hadis · Doa"
-                heroContainer.visibility = View.VISIBLE
-                searchContainer.visibility = View.VISIBLE
-                etSearch.hint = "Cari surat..."
-            }
-            R.id.nav_hadis -> {
-                tvHeaderTitle.text = "Hadis Pilihan"
-                tvHeaderSub.text = "50 Hadist Shahih Offline"
-                heroContainer.visibility = View.GONE
-                searchContainer.visibility = View.VISIBLE
-                etSearch.hint = "Cari hadis..."
-            }
-            R.id.nav_doa -> {
-                tvHeaderTitle.text = "Doa Harian"
-                tvHeaderSub.text = "20 Doa Lengkap Offline"
-                heroContainer.visibility = View.GONE
-                searchContainer.visibility = View.VISIBLE
-                etSearch.hint = "Cari doa..."
-            }
-        }
-        refreshCurrentList()
-    }
-
-    private fun openSurah(meta: SurahMeta) {
-        selectedSurah = meta
-        prefs.edit()
-            .putInt("last_surah_no", meta.no)
-            .putString("last_surah_nama", meta.nama)
-            .putInt("last_surah_ayat", 1)
-            .apply()
-        updateContinueLabel()
-
-        homeHeader.visibility = View.GONE
-        surahHeader.visibility = View.VISIBLE
-        heroContainer.visibility = View.GONE
-        searchContainer.visibility = View.GONE
-        listContainer.visibility = View.VISIBLE
-        settingsContainer.visibility = View.GONE
-        toggleBar.visibility = View.VISIBLE
-        surahNavBar.visibility = View.VISIBLE
-
-        tvSurahTitle.text = meta.nama
-        tvSurahSub.text = "${meta.arti} · ${meta.ayat} ayat · ${meta.turun}"
-
-        val prev = surahIndex.find { it.no == meta.no - 1 }
-        val next = surahIndex.find { it.no == meta.no + 1 }
-
-        if (prev != null) {
-            btnPrevSurah.isEnabled = true
-            btnPrevSurah.text = prev.nama
-            btnPrevSurah.setOnClickListener { openSurah(prev) }
-        } else {
-            btnPrevSurah.isEnabled = false
-            btnPrevSurah.text = "Awal"
-            btnPrevSurah.setOnClickListener(null)
-        }
-
-        if (next != null) {
-            btnNextSurah.isEnabled = true
-            btnNextSurah.text = next.nama
-            btnNextSurah.setOnClickListener { openSurah(next) }
-        } else {
-            btnNextSurah.isEnabled = true
-            btnNextSurah.text = "Daftar"
-            btnNextSurah.setOnClickListener { closeSurah() }
-        }
-
-        refreshCurrentList()
-        recyclerView.scrollToPosition(0)
-    }
-
-    private fun closeSurah() {
-        selectedSurah = null
-        val targetTab = if (currentTab == R.id.nav_settings) R.id.nav_quran else currentTab
-        currentTab = targetTab
-        bottomNav.selectedItemId = targetTab
-        showTab(targetTab)
-        updateThemeIcon()
-        updateChipStyles()
-    }
-
-    private fun toggleBookmark(surahNo: Int, nama: String, ayatNo: Int) {
-        val key = "$surahNo:$ayatNo"
-        if (bookmarks.contains(key)) {
-            bookmarks.remove(key)
-            Toast.makeText(this, "Tanda dihapus", Toast.LENGTH_SHORT).show()
-        } else {
-            bookmarks.add(key)
-            prefs.edit()
-                .putInt("last_surah_no", surahNo)
-                .putString("last_surah_nama", nama)
-                .putInt("last_surah_ayat", ayatNo)
-                .apply()
-            updateContinueLabel()
-            Toast.makeText(this, "Ditandai: $nama ayat $ayatNo", Toast.LENGTH_SHORT).show()
-        }
-        prefs.edit().putStringSet("bookmarks", bookmarks.toSet()).apply()
-        refreshCurrentList()
-    }
-
-    private fun copyAyat(item: AyatItem) {
-        val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val text = "${item.arab}\n\n\"${item.arti}\"\n(QS. ${item.nama}: ${item.no})"
-        cb.setPrimaryClip(ClipData.newPlainText("Ayat", text))
-        Toast.makeText(this, "Disalin: QS. ${item.nama}: ${item.no}", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun refreshCurrentList() {
-        val q = etSearch.text.toString().trim().lowercase()
-        val s = selectedSurah
-        if (s != null) {
-            val ayatList = mutableListOf<AyatItem>()
-            for (j in s.juzList) {
-                val arr = loadJuzJson(j) ?: continue
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    if (obj.getInt("surah") == s.no) {
-                        ayatList.add(
-                            AyatItem(
-                                surah = obj.getInt("surah"),
-                                nama = obj.getString("nama"),
-                                no = obj.getInt("no"),
-                                arab = obj.getString("arab"),
-                                latin = obj.getString("latin"),
-                                arti = obj.getString("arti")
-                            )
-                        )
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val req = Request.Builder()
+                        .url("https://api.nexray.eu.cc/information/jadwalsholat?kota=$city")
+                        .build()
+                    httpClient.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) null else resp.body?.string()
                     }
+                } catch (_: Exception) {
+                    null
                 }
             }
-            ayatList.sortBy { it.no }
-            recyclerView.adapter = AyatAdapter(ayatList)
-            return
-        }
-
-        when (currentTab) {
-            R.id.nav_quran -> {
-                val filtered = surahIndex.filter {
-                    q.isEmpty() || it.nama.lowercase().contains(q) || it.arti.lowercase().contains(q) || it.no.toString() == q
-                }
-                recyclerView.adapter = SurahAdapter(filtered) { openSurah(it) }
-            }
-            R.id.nav_hadis -> {
-                val filtered = hadisList.filter {
-                    q.isEmpty() || it.title.lowercase().contains(q) || it.arti.lowercase().contains(q) || it.subtitle.lowercase().contains(q)
-                }
-                recyclerView.adapter = TextCardAdapter(filtered)
-            }
-            R.id.nav_doa -> {
-                val filtered = doaList.filter {
-                    q.isEmpty() || it.title.lowercase().contains(q) || it.arti.lowercase().contains(q) || it.badge.lowercase().contains(q)
-                }
-                recyclerView.adapter = TextCardAdapter(filtered)
+            if (result != null) {
+                prefs.edit().putString("sholat_cache_$city", result).apply()
+                renderJadwalJson(result)
+            } else if (cached == null) {
+                sholatGridView?.text = "Gagal memuat jadwal sholat untuk $city."
             }
         }
     }
 
-    inner class SurahAdapter(
-        private val items: List<SurahMeta>,
-        private val onClick: (SurahMeta) -> Unit
-    ) : RecyclerView.Adapter<SurahAdapter.VH>() {
-        inner class VH(v: View) : RecyclerView.ViewHolder(v) {
-            val tvNo: TextView = v.findViewById(R.id.tvNo)
-            val tvNama: TextView = v.findViewById(R.id.tvNama)
-            val tvSub: TextView = v.findViewById(R.id.tvSub)
-            val tvArab: TextView = v.findViewById(R.id.tvArab)
+    private fun renderJadwalJson(jsonStr: String) {
+        try {
+            val res = JSONObject(jsonStr).optJSONObject("result") ?: return
+            val kota = res.optString("kota", getSavedCity())
+            val periode = res.optString("periode", "")
+            val tanggal = res.optString("tanggal", "")
+            val j = res.optJSONObject("jadwal") ?: return
+            sholatCityView?.text = "Kota: $kota • $tanggal $periode"
+            sholatGridView?.text = buildString {
+                appendLine("Imsyak  : ${j.optString("imsyak", "-")}")
+                appendLine("Subuh   : ${j.optString("subuh", "-")}")
+                appendLine("Terbit  : ${j.optString("terbit", "-")}")
+                appendLine("Dhuha   : ${j.optString("dhuha", "-")}")
+                appendLine("Dzuhur  : ${j.optString("dzuhur", "-")}")
+                appendLine("Ashar   : ${j.optString("ashar", "-")}")
+                appendLine("Maghrib : ${j.optString("maghrib", "-")}")
+                append("Isya    : ${j.optString("isya", "-")}")
+            }
+        } catch (_: Exception) {
+            sholatGridView?.text = "Format jadwal tidak valid."
         }
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
-            VH(LayoutInflater.from(parent.context).inflate(R.layout.item_surah, parent, false))
-        override fun onBindViewHolder(h: VH, pos: Int) {
-            val m = items[pos]
-            h.tvNo.text = m.no.toString()
-            h.tvNama.text = m.nama
-            h.tvSub.text = "${m.arti} · ${m.ayat} ayat · ${m.turun}"
-            h.tvArab.text = m.arab
-            h.itemView.setOnClickListener { onClick(m) }
-        }
-        override fun getItemCount() = items.size
     }
 
-    inner class AyatAdapter(private val items: List<AyatItem>) : RecyclerView.Adapter<AyatAdapter.VH>() {
-        inner class VH(v: View) : RecyclerView.ViewHolder(v) {
-            val tvNo: TextView = v.findViewById(R.id.tvAyahNo)
-            val tvArab: TextView = v.findViewById(R.id.tvAyahArab)
-            val tvLatin: TextView = v.findViewById(R.id.tvAyahLatin)
-            val tvArti: TextView = v.findViewById(R.id.tvAyahArti)
-            val btnBookmark: ImageButton = v.findViewById(R.id.btnBookmark)
-            val btnCopy: ImageButton = v.findViewById(R.id.btnCopy)
+    private inner class MainTabAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun getItemCount(): Int = 5
+        override fun getItemViewType(position: Int): Int = position
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val ctx = parent.context
+            val view = when (viewType) {
+                0 -> buildHomeTab(ctx)
+                1 -> buildQuranTab(ctx)
+                2 -> buildSholatTab(ctx)
+                3 -> buildListTab(ctx, "Doa Harian", doaList)
+                else -> buildListTab(ctx, "Hadits Pilihan", haditsList)
+            }
+            return object : RecyclerView.ViewHolder(view) {}
         }
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
-            VH(LayoutInflater.from(parent.context).inflate(R.layout.item_ayah, parent, false))
-        override fun onBindViewHolder(h: VH, pos: Int) {
-            val a = items[pos]
-            h.tvNo.text = a.no.toString()
-            h.tvArab.text = a.arab
-            h.tvArab.setTextSize(TypedValue.COMPLEX_UNIT_SP, arabSizeSp)
-            h.tvLatin.text = a.latin
-            h.tvLatin.visibility = if (showLatin) View.VISIBLE else View.GONE
-            h.tvArti.text = a.arti
-            h.tvArti.visibility = if (showTrans) View.VISIBLE else View.GONE
-            val saved = bookmarks.contains("${a.surah}:${a.no}")
-            h.btnBookmark.setImageResource(if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark)
-            h.btnBookmark.setOnClickListener { toggleBookmark(a.surah, a.nama, a.no) }
-            h.btnCopy.setOnClickListener { copyAyat(a) }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            if (position == 0) updateHomeClockAndCountdown()
         }
-        override fun getItemCount() = items.size
+
+        private fun buildHomeTab(ctx: Context): View = ScrollView(ctx).apply {
+            layoutParams = ViewGroup.LayoutParams(-1, -1)
+            setPadding(24, 24, 24, 24)
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                homeClockView = TextView(ctx).apply {
+                    textSize = 40f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(ContextCompat.getColor(ctx, R.color.emerald_primary))
+                }
+                addView(homeClockView)
+                homeDateView = TextView(ctx).apply { textSize = 16f }
+                addView(homeDateView)
+                homeHijriView = TextView(ctx).apply { textSize = 15f; setPadding(0, 6, 0, 8) }
+                addView(homeHijriView)
+                homeRamadhanView = TextView(ctx).apply {
+                    textSize = 15f
+                    setTextColor(ContextCompat.getColor(ctx, R.color.gold_accent))
+                    setPadding(0, 6, 0, 20)
+                }
+                addView(homeRamadhanView)
+
+                listOf(
+                    "Buka Al-Qur'an" to 1,
+                    "Buka Jadwal Sholat" to 2,
+                    "Buka Doa Harian" to 3,
+                    "Buka Hadits Pilihan" to 4
+                ).forEach { (label, idx) ->
+                    addView(Button(ctx).apply {
+                        text = label
+                        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 }
+                        setOnClickListener { viewPager.setCurrentItem(idx, true) }
+                    })
+                }
+            })
+        }
+
+        private fun buildQuranTab(ctx: Context): View = RecyclerView(ctx).apply {
+            layoutManager = LinearLayoutManager(ctx)
+            setPadding(16, 12, 16, 12)
+            adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                override fun getItemCount(): Int = surahs.size
+                override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                    val v = LayoutInflater.from(parent.context).inflate(R.layout.item_surah, parent, false)
+                    return object : RecyclerView.ViewHolder(v) {}
+                }
+                override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+                    val s = surahs[position]
+                    holder.itemView.findViewById<TextView>(R.id.tvSurahNumber)?.text = s.number.toString()
+                    holder.itemView.findViewById<TextView>(R.id.tvSurahName)?.text = s.nameLatin
+                    holder.itemView.findViewById<TextView>(R.id.tvSurahArabic)?.text = s.nameArabic
+                    holder.itemView.setOnClickListener { openSurahReader(s) }
+                }
+            }
+        }
+
+        private fun buildSholatTab(ctx: Context): View = ScrollView(ctx).apply {
+            setPadding(20, 20, 20, 20)
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                sholatCityView = TextView(ctx).apply {
+                    text = "Kota: ${getSavedCity()}"
+                    textSize = 18f
+                    setPadding(0, 0, 0, 12)
+                }
+                addView(sholatCityView)
+                addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    addView(Button(ctx).apply {
+                        text = "Atur Kota"
+                        setOnClickListener { showSettingsDialog() }
+                    })
+                    addView(Button(ctx).apply {
+                        text = "Deteksi Lokasi"
+                        setOnClickListener { requestLocationAndFetch() }
+                    })
+                })
+                sholatGridView = TextView(ctx).apply {
+                    text = "Memuat jadwal sholat..."
+                    textSize = 16f
+                    typeface = Typeface.MONOSPACE
+                    setPadding(0, 16, 0, 0)
+                }
+                addView(sholatGridView)
+            })
+        }
+
+        private fun buildListTab(ctx: Context, title: String, items: List<Pair<String, String>>): View =
+            ScrollView(ctx).apply {
+                setPadding(20, 20, 20, 20)
+                addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(TextView(ctx).apply { text = title; textSize = 20f; setPadding(0, 0, 0, 12) })
+                    items.forEach { (k, v) ->
+                        addView(TextView(ctx).apply { text = "$k
+$v
+"; textSize = 15f })
+                    }
+                })
+            }
     }
 
-    inner class TextCardAdapter(private val items: List<TextCardItem>) : RecyclerView.Adapter<TextCardAdapter.VH>() {
-        inner class VH(v: View) : RecyclerView.ViewHolder(v) {
-            val tvTitle: TextView = v.findViewById(R.id.tvTitle)
-            val tvSubtitle: TextView = v.findViewById(R.id.tvSubtitle)
-            val tvBadge: TextView = v.findViewById(R.id.tvBadge)
-            val tvArab: TextView = v.findViewById(R.id.tvArab)
+    private class AyahAdapter(
+        private val items: List<AyahItem>,
+        private var showLatin: Boolean,
+        private var showTranslation: Boolean
+    ) : RecyclerView.Adapter<AyahAdapter.VH>() {
+
+        fun updateVisibility(latin: Boolean, translation: Boolean) {
+            showLatin = latin
+            showTranslation = translation
+            notifyDataSetChanged()
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val v = LayoutInflater.from(parent.context).inflate(R.layout.item_ayah, parent, false)
+            return VH(v)
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val item = items[position]
+            holder.tvNum.text = "${item.number}."
+            holder.tvArabic.text = item.arabic
+            holder.tvLatin.text = item.latin
+            holder.tvLatin.visibility = if (showLatin) View.VISIBLE else View.GONE
+            holder.tvTranslation.text = item.translation
+            holder.tvTranslation.visibility = if (showTranslation) View.VISIBLE else View.GONE
+        }
+
+        class VH(v: View) : RecyclerView.ViewHolder(v) {
+            val tvNum: TextView = v.findViewById(R.id.tvAyahNum)
+            val tvArabic: TextView = v.findViewById(R.id.tvArabic)
             val tvLatin: TextView = v.findViewById(R.id.tvLatin)
-            val tvArti: TextView = v.findViewById(R.id.tvArti)
+            val tvTranslation: TextView = v.findViewById(R.id.tvTranslation)
         }
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
-            VH(LayoutInflater.from(parent.context).inflate(R.layout.item_text_card, parent, false))
-        override fun onBindViewHolder(h: VH, pos: Int) {
-            val item = items[pos]
-            h.tvTitle.text = item.title
-            h.tvSubtitle.text = item.subtitle
-            h.tvBadge.text = item.badge
-            h.tvArab.text = item.arab
-            h.tvArab.setTextSize(TypedValue.COMPLEX_UNIT_SP, (arabSizeSp - 2f).coerceAtLeast(18f))
-            h.tvLatin.text = item.latin
-            h.tvLatin.visibility = View.VISIBLE
-            h.tvArti.text = item.arti
-            h.tvArti.visibility = View.VISIBLE
-        }
-        override fun getItemCount() = items.size
     }
 }

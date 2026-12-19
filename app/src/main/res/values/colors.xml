@@ -15,4 +15,5 @@
     <color name="nav_inactive">#64748B</color>
     <color name="chip_inactive_bg">#CBD5E1</color>
     <color name="chip_inactive_text">#475569</color>
+    <color name="toggle_off_gray">#94A3B8</color>
 </resources>
