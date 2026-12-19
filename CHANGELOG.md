@@ -17,3 +17,10 @@
 ## 16.0.0
 - Premium emerald and gold Home dashboard.
 - Native Quran reader, bookmarks, search, prayer schedule, doa, hadith, and theme preferences.
+
+## 16.2.2
+- Redesigned the Home dual calendar with equal Masehi/Hijriah columns, weekday, full Hijri date, and Arabic month name.
+- Restyled the next-prayer countdown panel with a premium emerald treatment and a clear HH:MM:SS display.
+- Added Android notification permission and scheduled reminders 10 minutes before and at each prayer time.
+- Added province context to geocoded area labels (including Kabupaten Blitar · Jawa Timur).
+- Added a custom emerald-and-gold launcher icon and a monochrome prayer notification icon.
