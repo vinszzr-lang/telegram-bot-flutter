@@ -126,7 +126,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()\n\n    override fun onCreate(savedInstanceState: Bundle?) {
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
         prefs = getSharedPreferences("muslimapk_prefs", Context.MODE_PRIVATE)
         val isDark = prefs.getBoolean("dark_mode", true)
         AppCompatDelegate.setDefaultNightMode(
@@ -652,7 +654,7 @@ class MainActivity : AppCompatActivity() {
             }
             val search = EditText(ctx).apply {
                 hint = "Cari nama surah..."
-                singleLine = true
+                setSingleLine(true)
                 textSize = 14f
                 setPadding(18, 10, 18, 10)
                 background = ContextCompat.getDrawable(ctx, R.drawable.bg_search)
@@ -743,7 +745,7 @@ class MainActivity : AppCompatActivity() {
             }
             val search = EditText(ctx).apply {
                 hint = "Cari $title..."
-                singleLine = true
+                setSingleLine(true)
                 textSize = 14f
                 setPadding(18, 10, 18, 10)
                 background = ContextCompat.getDrawable(ctx, R.drawable.bg_search)
