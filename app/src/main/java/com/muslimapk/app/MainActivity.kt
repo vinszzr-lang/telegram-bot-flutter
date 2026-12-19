@@ -97,6 +97,7 @@ class MainActivity : AppCompatActivity() {
     private var doaList: List<Pair<String, String>> = emptyList()
     private var haditsList: List<Pair<String, String>> = emptyList()
     private var ayahAdapter: AyahAdapter? = null
+    private var syncingNavigation = false
 
     private val clockHandler = Handler(Looper.getMainLooper())
     private var homeClockView: TextView? = null
@@ -282,10 +283,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupViewPagerAndNav() {
+        // Batasi halaman tetangga yang disimpan agar pembuatan tab lebih ringan.
+        viewPager.offscreenPageLimit = 1
         viewPager.adapter = MainTabAdapter()
         viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
+                if (position !in 0..4 || isFinishing || isDestroyed) return
                 readerContainer.visibility = View.GONE
                 viewPager.visibility = View.VISIBLE
                 val navId = when (position) {
@@ -295,9 +299,6 @@ class MainActivity : AppCompatActivity() {
                     3 -> R.id.nav_doa
                     else -> R.id.nav_hadits
                 }
-                if (bottomNav.selectedItemId != navId) {
-                    bottomNav.selectedItemId = navId
-                }
                 tvHeaderTitle.text = when (position) {
                     0 -> "Home • MuslimApk"
                     1 -> "Al-Qur'an"
@@ -305,22 +306,27 @@ class MainActivity : AppCompatActivity() {
                     3 -> "Doa Harian"
                     else -> "Hadits Pilihan"
                 }
+                // Jangan memicu listener navigasi lagi ketika hanya menyinkronkan ikon tab.
+                if (bottomNav.selectedItemId != navId) {
+                    syncingNavigation = true
+                    bottomNav.menu.findItem(navId)?.isChecked = true
+                    syncingNavigation = false
+                }
             }
         })
-
         bottomNav.setOnItemSelectedListener { item ->
-            readerContainer.visibility = View.GONE
-            viewPager.visibility = View.VISIBLE
+            if (syncingNavigation) return@setOnItemSelectedListener true
             val targetPage = when (item.itemId) {
                 R.id.nav_home -> 0
                 R.id.nav_quran -> 1
                 R.id.nav_sholat -> 2
                 R.id.nav_doa -> 3
-                else -> 4
+                R.id.nav_hadits -> 4
+                else -> return@setOnItemSelectedListener false
             }
-            if (viewPager.currentItem != targetPage) {
-                viewPager.setCurrentItem(targetPage, true)
-            }
+            readerContainer.visibility = View.GONE
+            viewPager.visibility = View.VISIBLE
+            if (viewPager.currentItem != targetPage) viewPager.setCurrentItem(targetPage, false)
             true
         }
     }
@@ -554,12 +560,21 @@ class MainActivity : AppCompatActivity() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val ctx = parent.context
-            val view = when (viewType) {
-                0 -> buildHomeTab(ctx)
-                1 -> buildQuranTab(ctx)
-                2 -> buildSholatTab(ctx)
-                3 -> buildListTab(ctx, "Doa Harian", doaList)
-                else -> buildListTab(ctx, "Hadits Pilihan", haditsList)
+            val view = try {
+                when (viewType) {
+                    0 -> buildHomeTab(ctx)
+                    1 -> buildQuranTab(ctx)
+                    2 -> buildSholatTab(ctx)
+                    3 -> buildListTab(ctx, "Doa Harian", doaList)
+                    4 -> buildListTab(ctx, "Hadits Pilihan", haditsList)
+                    else -> throw IllegalArgumentException("Tab tidak dikenal: $viewType")
+                }
+            } catch (e: Exception) {
+                TextView(ctx).apply {
+                    text = "Halaman gagal dimuat. Silakan kembali lalu coba lagi.\n${e.javaClass.simpleName}"
+                    textSize = 14f
+                    setPadding(dp(20), dp(24), dp(20), dp(24))
+                }
             }
             return object : RecyclerView.ViewHolder(view) {}
         }
@@ -734,7 +749,6 @@ class MainActivity : AppCompatActivity() {
                     })
                 })
             }
-            fetchJadwalSholat(getSavedCity())
             return page
         }
 
