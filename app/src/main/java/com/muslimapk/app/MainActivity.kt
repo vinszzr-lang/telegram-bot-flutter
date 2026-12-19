@@ -90,6 +90,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var chipTrans: Chip
     private lateinit var tvArabSizeVal: TextView
     private lateinit var btnThemeTop: ImageButton
+    private lateinit var contentFrame: View
     private lateinit var tabSwipeDetector: GestureDetector
     private val tabOrder = listOf(R.id.nav_quran, R.id.nav_hadis, R.id.nav_doa, R.id.nav_settings)
 
@@ -129,27 +130,7 @@ class MainActivity : AppCompatActivity() {
         showTab(lastTab)
         updateThemeIcon()
         updateChipStyles()
-
-        tabSwipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(
-                e1: MotionEvent?,
-                e2: MotionEvent,
-                velocityX: Float,
-                velocityY: Float
-            ): Boolean {
-                if (selectedSurah != null || e1 == null) return false
-                val dx = e2.x - e1.x
-                val dy = e2.y - e1.y
-                if (abs(dx) < 120 || abs(dx) <= abs(dy)) return false
-                val idx = tabOrder.indexOf(currentTab).coerceAtLeast(0)
-                val nextIdx = if (dx < 0) idx + 1 else idx - 1
-                if (nextIdx in tabOrder.indices) {
-                    bottomNav.selectedItemId = tabOrder[nextIdx]
-                    return true
-                }
-                return false
-            }
-        })
+        setupSwipeDetector()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -186,6 +167,7 @@ class MainActivity : AppCompatActivity() {
         chipTrans = findViewById(R.id.chipTrans)
         tvArabSizeVal = findViewById(R.id.tvArabSizeVal)
         btnThemeTop = findViewById(R.id.btnThemeTop)
+        contentFrame = findViewById(R.id.contentFrame)
 
         chipLatin.isChecked = showLatin
         chipTrans.isChecked = showTrans
@@ -249,14 +231,7 @@ class MainActivity : AppCompatActivity() {
         swDark.setOnCheckedChangeListener { _, checked ->
             val current = prefs.getBoolean("dark_mode", true)
             if (current != checked) {
-                prefs.edit()
-                    .putBoolean("dark_mode", checked)
-                    .putInt("last_tab", currentTab)
-                    .apply()
-                AppCompatDelegate.setDefaultNightMode(
-                    if (checked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-                )
-                recreate()
+                applyThemeMode(checked, currentTab)
             }
         }
         swLatin.setOnCheckedChangeListener { _, checked ->
@@ -289,15 +264,62 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleDarkMode() {
         val next = !prefs.getBoolean("dark_mode", true)
+        applyThemeMode(next, currentTab)
+    }
+
+    private fun applyThemeMode(isDark: Boolean, targetTab: Int) {
         prefs.edit()
-            .putBoolean("dark_mode", next)
-            .putInt("last_tab", currentTab)
-            .apply()
-        updateThemeIcon()
+            .putBoolean("dark_mode", isDark)
+            .putInt("last_tab", targetTab)
+            .commit()
         AppCompatDelegate.setDefaultNightMode(
-            if (next) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+            if (isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
         )
         recreate()
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+    }
+
+    private fun setupSwipeDetector() {
+        tabSwipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                velocityX: Float,
+                velocityY: Float
+            ): Boolean {
+                if (selectedSurah != null || e1 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (abs(dx) < 110 || abs(dx) <= abs(dy) * 1.2f) return false
+                val idx = tabOrder.indexOf(currentTab).coerceAtLeast(0)
+                val direction = if (dx < 0) 1 else -1
+                val nextIdx = idx + direction
+                if (nextIdx in tabOrder.indices) {
+                    animateTabSwipe(direction, tabOrder[nextIdx])
+                    return true
+                }
+                return false
+            }
+        })
+    }
+
+    private fun animateTabSwipe(direction: Int, nextTabId: Int) {
+        val widthPx = contentFrame.width.takeIf { it > 0 }?.toFloat() ?: 600f
+        contentFrame.animate().cancel()
+        contentFrame.animate()
+            .translationX(-direction * widthPx * 0.22f)
+            .alpha(0f)
+            .setDuration(130L)
+            .withEndAction {
+                bottomNav.selectedItemId = nextTabId
+                contentFrame.translationX = direction * widthPx * 0.22f
+                contentFrame.animate()
+                    .translationX(0f)
+                    .alpha(1f)
+                    .setDuration(180L)
+                    .start()
+            }
+            .start()
     }
 
     private fun updateThemeIcon() {
@@ -319,7 +341,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (selectedSurah == null) {
+        if (selectedSurah == null && ::tabSwipeDetector.isInitialized) {
             tabSwipeDetector.onTouchEvent(ev)
         }
         return super.dispatchTouchEvent(ev)
@@ -511,27 +533,7 @@ class MainActivity : AppCompatActivity() {
         showTab(lastTab)
         updateThemeIcon()
         updateChipStyles()
-
-        tabSwipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(
-                e1: MotionEvent?,
-                e2: MotionEvent,
-                velocityX: Float,
-                velocityY: Float
-            ): Boolean {
-                if (selectedSurah != null || e1 == null) return false
-                val dx = e2.x - e1.x
-                val dy = e2.y - e1.y
-                if (abs(dx) < 120 || abs(dx) <= abs(dy)) return false
-                val idx = tabOrder.indexOf(currentTab).coerceAtLeast(0)
-                val nextIdx = if (dx < 0) idx + 1 else idx - 1
-                if (nextIdx in tabOrder.indices) {
-                    bottomNav.selectedItemId = tabOrder[nextIdx]
-                    return true
-                }
-                return false
-            }
-        })
+        setupSwipeDetector()
     }
 
     private fun toggleBookmark(surahNo: Int, nama: String, ayatNo: Int) {
