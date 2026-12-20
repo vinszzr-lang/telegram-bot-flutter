@@ -183,7 +183,6 @@ class MainActivity : AppCompatActivity() {
     private var hadisSizeSp = 24f
     private var doaSizeSp = 24f
     private var loadingSurahNo = -1
-    private var pendingAyahScroll: Int? = null
     private var bookmarks = mutableSetOf<String>()
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -218,6 +217,7 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         loadOfflineData()
         setupListeners()
+        if (surahIndex.isEmpty()) fetchSurahIndex()
         updateContinueLabel()
         val savedSurahNo = savedInstanceState?.getInt("selected_surah_no", -1) ?: -1
         val lastTab = savedInstanceState?.getInt("current_tab", -1)?.takeIf { it != -1 }
@@ -262,6 +262,23 @@ class MainActivity : AppCompatActivity() {
     private fun bindViews() {
         recyclerView = findViewById(R.id.recyclerView)
         recyclerView.layoutManager = LinearLayoutManager(this)
+        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            private var userScrolling = false
+            override fun onScrollStateChanged(view: RecyclerView, state: Int) {
+                if (state == RecyclerView.SCROLL_STATE_DRAGGING) userScrolling = true
+                if (state == RecyclerView.SCROLL_STATE_IDLE && userScrolling) {
+                    userScrolling = false
+                    val surah = selectedSurah ?: return
+                    if (view.adapter !is AyatAdapter) return
+                    val position = (view.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition() ?: return
+                    if (position >= 0) {
+                        val ayah = position + 1
+                        prefs.edit().putInt("last_surah_no", surah.no).putString("last_surah_nama", surah.nama).putInt("last_surah_ayat", ayah).apply()
+                        updateContinueLabel()
+                    }
+                }
+            }
+        })
         homeHeader = findViewById(R.id.homeHeader)
         surahHeader = findViewById(R.id.surahHeader)
         toggleBar = findViewById(R.id.toggleBar)
@@ -304,28 +321,12 @@ class MainActivity : AppCompatActivity() {
             visibility = View.GONE
         }
         textSizeControls.addView(makeLabel("Ukuran teks", 12f, R.color.text_secondary, true), LinearLayout.LayoutParams(0, -2, 1f))
-        val btnTextMinus = ImageButton(this).apply {
-            setImageResource(R.drawable.ic_minus)
-            background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22333333), null, null)
-            imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
-            contentDescription = "Perkecil teks"
-            scaleType = ImageView.ScaleType.CENTER
-            setPadding(dp(7), dp(7), dp(7), dp(7))
-            setOnClickListener { changeContentTextSize(-2f) }
-        }
-        val btnTextPlus = ImageButton(this).apply {
-            setImageResource(R.drawable.ic_plus)
-            background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22333333), null, null)
-            imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
-            contentDescription = "Perbesar teks"
-            scaleType = ImageView.ScaleType.CENTER
-            setPadding(dp(7), dp(7), dp(7), dp(7))
-            setOnClickListener { changeContentTextSize(2f) }
-        }
+        val btnTextMinus = ImageButton(this).apply { setImageResource(R.drawable.ic_minus); background = null; contentDescription = "Perkecil teks"; setOnClickListener { changeContentTextSize(-2f) } }
+        val btnTextPlus = ImageButton(this).apply { setImageResource(R.drawable.ic_plus); background = null; contentDescription = "Perbesar teks"; setOnClickListener { changeContentTextSize(2f) } }
         tvTextSizeValue = makeLabel("24sp", 12f, R.color.accent_text, true)
-        textSizeControls.addView(btnTextMinus, LinearLayout.LayoutParams(dp(32), dp(32)))
+        textSizeControls.addView(btnTextMinus, LinearLayout.LayoutParams(dp(40), dp(40)))
         textSizeControls.addView(tvTextSizeValue, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8); marginEnd = dp(8) })
-        textSizeControls.addView(btnTextPlus, LinearLayout.LayoutParams(dp(32), dp(32)))
+        textSizeControls.addView(btnTextPlus, LinearLayout.LayoutParams(dp(40), dp(40)))
         listContainer.addView(textSizeControls, 2, LinearLayout.LayoutParams(-1, -2))
 
         chipLatin.isChecked = showLatin
@@ -563,7 +564,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadOfflineData() {
         try {
-            val idxText = assets.open("juz/surah_index.json").bufferedReader().use { it.readText() }
+            val idxText = try { assets.open("juz/surah_index.json").bufferedReader().use { it.readText() } } catch (_: Exception) { openFileInput("surah_index.json").bufferedReader().use { it.readText() } }
             val arr = JSONArray(idxText)
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
@@ -617,6 +618,51 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         } catch (_: Exception) {
+        }
+    }
+
+
+    // Some distributions omit the bundled Quran assets. Restore the index from
+    // the same EQuran source used by the per-surah fallback and cache it.
+    private fun fetchSurahIndex() {
+        ioExecutor.execute {
+            try {
+                val conn = (URL("https://equran.id/api/v2/surat").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15000; readTimeout = 20000
+                }
+                val root = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                conn.disconnect()
+                val data = root.getJSONArray("data")
+                val index = JSONArray()
+                for (i in 0 until data.length()) {
+                    val item = data.getJSONObject(i)
+                    index.put(JSONObject().apply {
+                        put("no", item.getInt("nomor"))
+                        put("nama", item.getString("namaLatin"))
+                        put("arab", item.optString("nama"))
+                        put("arti", item.getString("arti"))
+                        put("turun", item.getString("tempatTurun"))
+                        put("ayat", item.getInt("jumlahAyat"))
+                        put("juz", JSONArray())
+                    })
+                }
+                openFileOutput("surah_index.json", MODE_PRIVATE).use { it.write(index.toString().toByteArray(Charsets.UTF_8)) }
+                runOnUiThread {
+                    if (surahIndex.isEmpty()) {
+                        for (i in 0 until index.length()) {
+                            val o = index.getJSONObject(i)
+                            surahIndex.add(SurahMeta(o.getInt("no"), o.getString("nama"), o.optString("arab"),
+                                o.getString("arti"), o.getString("turun"), o.getInt("ayat"), emptyList()))
+                        }
+                        if (currentTab == R.id.nav_quran && selectedSurah == null) refreshCurrentList()
+                    }
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    if (currentTab == R.id.nav_quran && surahIndex.isEmpty())
+                        Toast.makeText(this, "Gagal memuat daftar surah. Periksa koneksi internet.", Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 
@@ -704,13 +750,19 @@ class MainActivity : AppCompatActivity() {
         calendarCard.addView(makeLabel("KALENDER HARI INI", 10f, R.color.accent_text, true))
         val calendarRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         val gregorianBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(9), dp(8), dp(8)) }
-        gregorianBlock.addView(makeLabel("☀  MASEHI", 10f, R.color.text_secondary, true))
+        val gregorianLabel = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        gregorianLabel.addView(ImageView(this).apply { setImageResource(R.drawable.ic_sun); imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this@MainActivity, R.color.accent_text)) }, LinearLayout.LayoutParams(dp(20), dp(20)))
+        gregorianLabel.addView(makeLabel("MASEHI", 13f, R.color.text_secondary, true), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) })
+        gregorianBlock.addView(gregorianLabel)
         tvDate = makeLabel("", 15f, R.color.text_primary, true).apply { maxLines = 2 }
         gregorianBlock.addView(tvDate, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         calendarRow.addView(gregorianBlock, LinearLayout.LayoutParams(0, -2, 1f))
         calendarRow.addView(View(this).apply { setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.border_color)) }, LinearLayout.LayoutParams(dp(1), dp(70)))
         val hijriBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.END; setPadding(dp(8), dp(9), dp(2), dp(8)) }
-        hijriBlock.addView(makeLabel("☾  HIJRIAH", 10f, R.color.text_secondary, true).apply { gravity = android.view.Gravity.END })
+        val hijriLabel = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.END }
+        hijriLabel.addView(ImageView(this).apply { setImageResource(R.drawable.ic_moon); imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this@MainActivity, R.color.accent_text)) }, LinearLayout.LayoutParams(dp(20), dp(20)))
+        hijriLabel.addView(makeLabel("HIJRIAH", 13f, R.color.text_secondary, true), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) })
+        hijriBlock.addView(hijriLabel)
         tvHijri = makeLabel("", 14f, R.color.text_primary, true).apply { gravity = android.view.Gravity.END; maxLines = 2; textAlignment = View.TEXT_ALIGNMENT_VIEW_END }
         hijriBlock.addView(tvHijri, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
         tvHijriArabic = makeRawLabel("", 17f, 0xFFD7B66B.toInt(), true).apply { gravity = android.view.Gravity.END; textAlignment = View.TEXT_ALIGNMENT_VIEW_END }
@@ -760,7 +812,7 @@ class MainActivity : AppCompatActivity() {
         heroBottom.addView(makeRawLabel("Buka Al-Qur’an", 13f, 0xFFF7F7F0.toInt(), true), LinearLayout.LayoutParams(0, -2, 1f))
         heroBottom.addView(makeRawLabel("MULAI  ›", 11f, 0xFFE0C58A.toInt(), true))
         hero.addView(heroBottom, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
-        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(17) })
+        // Insert the Quran hero immediately below the Ramadan banner.
 
         // Live time card + Ramadan estimate.
         val timeCard = LinearLayout(this).apply {
@@ -904,10 +956,10 @@ class MainActivity : AppCompatActivity() {
             }
             setPadding(dp(15), dp(13), dp(15), dp(13))
         }
-        countdownPanel.addView(makeRawLabel("WAKTU SHOLAT BERIKUTNYA", 10f, 0xFFD8C18A.toInt(), true))
+        countdownPanel.addView(makeRawLabel("WAKTU SHOLAT BERIKUTNYA", 11f, 0xFFD8C18A.toInt(), true))
         val countdownRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         tvHomePrayerCountdown = makeRawLabel("--:--:--", 23f, 0xFFFFE5A7.toInt(), true).apply { gravity = android.view.Gravity.END }
-        tvNextPrayerName = makeRawLabel("—", 14f, 0xFFFFFFFF.toInt(), true)
+        tvNextPrayerName = makeRawLabel("Memuat jadwal…", 18f, 0xFFFFFFFF.toInt(), true)
         countdownRow.addView(tvNextPrayerName, LinearLayout.LayoutParams(0, -2, 1f))
         countdownRow.addView(tvHomePrayerCountdown, LinearLayout.LayoutParams(-2, -2))
         countdownPanel.addView(countdownRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
@@ -944,6 +996,7 @@ class MainActivity : AppCompatActivity() {
         ramadanCopy.addView(tvRamadan, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         ramadanBanner.addView(ramadanCopy, FrameLayout.LayoutParams(dp(250), dp(196), android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL))
         content.addView(ramadanBanner, LinearLayout.LayoutParams(-1, dp(196)).apply { topMargin = dp(16); bottomMargin = dp(10) })
+        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(17) })
         scroll.addView(content)
         outer.addView(scroll, LinearLayout.LayoutParams(-1, -1))
         return outer
@@ -1266,28 +1319,20 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateHomePrayerCountdown() {
         if (!::tvHomePrayerCountdown.isInitialized) return
-        val schedule = prayerSchedule ?: run {
-            tvNextPrayerName.text = "Memuat jadwal…"
-            tvHomePrayerCountdown.text = "--:--:--"
-            return
-        }
+        val schedule = prayerSchedule ?: run { tvHomePrayerCountdown.text = "Jadwal sholat sedang dimuat…"; return }
         val now = Calendar.getInstance()
         val upcoming = mutableListOf<Pair<String, Calendar>>()
         prayerNames.forEach { (name, key) -> parsePrayerTime(schedule.optString(key, null))?.let { upcoming.add(name to it) } }
-        if (upcoming.isEmpty()) {
-            tvNextPrayerName.text = "Jadwal tidak tersedia"
-            tvHomePrayerCountdown.text = "--:--:--"
-            return
-        }
+        if (upcoming.isEmpty()) { tvHomePrayerCountdown.text = "Waktu sholat belum tersedia"; return }
         val justEntered = upcoming.firstOrNull { (_, time) -> now.timeInMillis >= time.timeInMillis && now.timeInMillis < time.timeInMillis + 60_000L }
         if (justEntered != null) {
-            tvNextPrayerName.text = justEntered.first
-            tvHomePrayerCountdown.text = "WAKTU TIBA"
+            if (::tvNextPrayerName.isInitialized) tvNextPrayerName.text = justEntered.first
+            tvHomePrayerCountdown.text = "WAKTU ${justEntered.first.uppercase(Locale("id", "ID"))} TELAH TIBA\nSilakan menunaikan ibadah sholat ${justEntered.first}."
             return
         }
         val next = upcoming.firstOrNull { it.second.timeInMillis > now.timeInMillis }
             ?: upcoming.first().let { pair -> pair.first to (pair.second.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) } }
-        tvNextPrayerName.text = next.first
+        if (::tvNextPrayerName.isInitialized) tvNextPrayerName.text = next.first
         val remaining = (next.second.timeInMillis - now.timeInMillis).coerceAtLeast(0L) / 1000L
         val hours = remaining / 3600L
         val minutes = (remaining % 3600L) / 60L
@@ -1454,7 +1499,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun openSurah(meta: SurahMeta, targetAyah: Int = 1) {
         val safeTargetAyah = targetAyah.coerceIn(1, meta.ayat)
-        pendingAyahScroll = safeTargetAyah
         animateContentTransition(1) { renderSurah(meta, safeTargetAyah) }
     }
 
@@ -1479,12 +1523,14 @@ class MainActivity : AppCompatActivity() {
         heroContainer.visibility = View.GONE
         searchContainer.visibility = View.GONE
         listContainer.visibility = View.VISIBLE
+        recyclerView.visibility = View.VISIBLE
         settingsContainer.visibility = View.GONE
         toggleBar.visibility = View.VISIBLE
         surahNavBar.visibility = View.VISIBLE
 
+        tvSurahSub.setOnClickListener(null)
         tvSurahTitle.text = meta.nama
-        tvSurahSub.text = "${meta.arti} · ${meta.ayat} ayat · ${meta.turun}"
+        tvSurahSub.text = listOf(meta.arti, "${meta.ayat} ayat", meta.turun).filter { it.isNotBlank() }.joinToString(" · ")
 
         val prev = surahIndex.find { it.no == meta.no - 1 }
         val next = surahIndex.find { it.no == meta.no + 1 }
@@ -1510,6 +1556,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         refreshCurrentList()
+        recyclerView.post {
+            (recyclerView.layoutManager as? LinearLayoutManager)
+                ?.scrollToPositionWithOffset((safeTargetAyah - 1).coerceAtLeast(0), 0)
+        }
     }
 
     private fun closeSurah() {
@@ -1592,15 +1642,9 @@ class MainActivity : AppCompatActivity() {
             val lm = recyclerView.layoutManager as? LinearLayoutManager
             val firstVisible = lm?.findFirstVisibleItemPosition() ?: 0
             val firstTop = lm?.findViewByPosition(firstVisible)?.top ?: 0
-            val targetPosition = pendingAyahScroll?.minus(1)
-            pendingAyahScroll = null
             recyclerView.adapter = AyatAdapter(ayatList)
             if (ayatList.isEmpty()) {
                 if (loadingSurahNo != s.no) fetchSurahFallback(s, safeTargetFromPrefs(s))
-            } else if (targetPosition != null) {
-                // Keep the canonical order (1..N): position the saved ayah at the top,
-                // while allowing an upward scroll to every preceding ayah.
-                recyclerView.post { lm?.scrollToPositionWithOffset(targetPosition.coerceIn(0, ayatList.lastIndex), dp(12)) }
             } else if (firstVisible >= 0) recyclerView.post { lm?.scrollToPositionWithOffset(firstVisible, firstTop) }
             return
         }
@@ -1679,18 +1723,22 @@ class MainActivity : AppCompatActivity() {
                 }
                 openFileOutput("quran_surah_${meta.no}.json", MODE_PRIVATE).use { it.write(rows.toString().toByteArray(Charsets.UTF_8)) }
                 runOnUiThread {
-                    loadingSurahNo = -1
+                    if (loadingSurahNo == meta.no) loadingSurahNo = -1
                     if (selectedSurah?.no == meta.no) {
                         juzCache[-meta.no] = rows
                         refreshCurrentList()
-                        recyclerView.post { (recyclerView.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(targetAyah - 1, dp(12)) }
-                        tvSurahSub.text = "${meta.arti} · ${meta.ayat} ayat · ${meta.turun}"
+                        recyclerView.post { (recyclerView.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(safeTargetFromPrefs(meta) - 1, 0) }
+                        tvSurahSub.text = listOf(meta.arti, "${meta.ayat} ayat", meta.turun).filter { it.isNotBlank() }.joinToString(" · ")
                     }
                 }
             } catch (_: Exception) {
                 runOnUiThread {
-                    loadingSurahNo = -1
-                    if (selectedSurah?.no == meta.no) tvSurahSub.text = "${meta.arti} · Gagal memuat ayat. Periksa koneksi internet."
+                    if (loadingSurahNo == meta.no) loadingSurahNo = -1
+                    if (selectedSurah?.no == meta.no) {
+                        tvSurahSub.text = "Gagal memuat ayat · ketuk untuk mencoba lagi"
+                        tvSurahSub.setOnClickListener { fetchSurahFallback(meta, safeTargetFromPrefs(meta)) }
+                        Toast.makeText(this, "Gagal memuat ayat. Periksa internet lalu ketuk judul untuk mencoba lagi.", Toast.LENGTH_LONG).show()
+                    }
                 }
             }
         }
