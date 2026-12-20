@@ -23,3 +23,9 @@
 - Added Android notification permission and scheduled reminders 10 minutes before and at each prayer time.
 - Added province context to geocoded area labels (including Kabupaten Blitar · Jawa Timur).
 - Added a custom emerald-and-gold launcher icon and a monochrome prayer notification icon.
+
+## v16.4.1 - Prayer label, Quran resume, and text controls
+- Show the actual upcoming prayer name (Subuh, Dzuhur, Ashar, Maghrib, or Isya) beside the countdown.
+- Change the Lainnya navigation icon to three horizontal lines.
+- Make continue-reading and saved-ayah navigation position the requested ayah at the top while preserving the canonical ayah order, so earlier ayahs remain reachable by scrolling upward.
+- Replace oversized filled Doa/Hadis text-size buttons with compact, unfilled icon controls.

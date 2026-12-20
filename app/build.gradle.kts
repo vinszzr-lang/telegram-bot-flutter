@@ -11,8 +11,8 @@ android {
         applicationId = "com.muslimapk.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 15
-        versionName = "16.4.0"
+        versionCode = 16
+        versionName = "16.4.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
