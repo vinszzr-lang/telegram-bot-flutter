@@ -1,3 +1,10 @@
+## v16.4.0
+- Memperbaiki pemuatan ayat surah dengan cache lokal dan fallback API jika aset juz belum tersedia.
+- Animasi tab mengikuti arah navigasi.
+- Countdown sholat tampil sebagai HH:MM:SS di sisi kanan.
+- Tab Lainnya menggantikan Kitab dan hanya menampilkan Coming Soon.
+- Ukuran teks Latin/terjemahan mengikuti skala Qur’an; ukuran Hadis dan Doa disimpan terpisah.
+
 # Changelog
 
 ## 16.3.0

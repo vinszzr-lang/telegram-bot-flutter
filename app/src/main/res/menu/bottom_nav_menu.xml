@@ -4,5 +4,5 @@
     <item android:id="@+id/nav_quran" android:icon="@drawable/ic_quran" android:title="Qur'an" />
     <item android:id="@+id/nav_hadis" android:icon="@drawable/ic_hadis" android:title="Hadis" />
     <item android:id="@+id/nav_doa" android:icon="@drawable/ic_doa" android:title="Doa" />
-    <item android:id="@+id/nav_sholat" android:icon="@drawable/ic_prayer" android:title="Kitab" />
+    <item android:id="@+id/nav_sholat" android:icon="@drawable/ic_more" android:title="Lainnya" />
 </menu>

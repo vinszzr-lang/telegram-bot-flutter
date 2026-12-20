@@ -1,3 +1,10 @@
+## v16.4.0
+- Memperbaiki pemuatan ayat surah dengan cache lokal dan fallback API jika aset juz belum tersedia.
+- Animasi tab mengikuti arah navigasi.
+- Countdown sholat tampil sebagai HH:MM:SS di sisi kanan.
+- Tab Lainnya menggantikan Kitab dan hanya menampilkan Coming Soon.
+- Ukuran teks Latin/terjemahan mengikuti skala Qur’an; ukuran Hadis dan Doa disimpan terpisah.
+
 # MuslimApk Native 64-bit — v16.2.0
 
 Premium Islamic Android app source project, based on the working v15 native project and the v16 premium UI layer.

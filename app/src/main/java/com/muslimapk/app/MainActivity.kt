@@ -103,6 +103,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var heroContainer: LinearLayout
     private lateinit var searchContainer: LinearLayout
     private lateinit var listContainer: LinearLayout
+    private lateinit var textSizeControls: LinearLayout
+    private lateinit var tvTextSizeValue: TextView
     private lateinit var settingsContainer: ScrollView
     private lateinit var surahNavBar: LinearLayout
     private lateinit var bottomNav: BottomNavigationView
@@ -177,6 +179,9 @@ class MainActivity : AppCompatActivity() {
     private var showLatin = true
     private var showTrans = true
     private var arabSizeSp = 28f
+    private var hadisSizeSp = 24f
+    private var doaSizeSp = 24f
+    private var loadingSurahNo = -1
     private var bookmarks = mutableSetOf<String>()
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -204,6 +209,8 @@ class MainActivity : AppCompatActivity() {
             prayerAreaLabel = "Kabupaten Blitar · Jawa Timur"
         }
         arabSizeSp = prefs.getFloat("arab_size", 28f)
+        hadisSizeSp = prefs.getFloat("hadis_size", 24f)
+        doaSizeSp = prefs.getFloat("doa_size", 24f)
         bookmarks = prefs.getStringSet("bookmarks", emptySet())?.toMutableSet() ?: mutableSetOf()
 
         bindViews()
@@ -288,6 +295,20 @@ class MainActivity : AppCompatActivity() {
         kitabDashboard = createKitabDashboard()
         listContainer.addView(kitabDashboard, 2, LinearLayout.LayoutParams(-1, -1))
         kitabDashboard.visibility = View.GONE
+        textSizeControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(2), dp(14), dp(4))
+            visibility = View.GONE
+        }
+        textSizeControls.addView(makeLabel("Ukuran teks", 12f, R.color.text_secondary, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val btnTextMinus = MaterialButton(this).apply { text = "−"; minWidth = dp(42); setOnClickListener { changeContentTextSize(-2f) } }
+        val btnTextPlus = MaterialButton(this).apply { text = "+"; minWidth = dp(42); setOnClickListener { changeContentTextSize(2f) } }
+        tvTextSizeValue = makeLabel("24sp", 12f, R.color.accent_text, true)
+        textSizeControls.addView(btnTextMinus)
+        textSizeControls.addView(tvTextSizeValue, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8); marginEnd = dp(8) })
+        textSizeControls.addView(btnTextPlus)
+        listContainer.addView(textSizeControls, 2, LinearLayout.LayoutParams(-1, -2))
 
         chipLatin.isChecked = showLatin
         chipTrans.isChecked = showTrans
@@ -485,6 +506,19 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
+    private fun changeContentTextSize(delta: Float) {
+        if (currentTab == R.id.nav_hadis) {
+            hadisSizeSp = (hadisSizeSp + delta).coerceIn(18f, 40f)
+            prefs.edit().putFloat("hadis_size", hadisSizeSp).apply()
+            tvTextSizeValue.text = "${hadisSizeSp.toInt()}sp"
+        } else if (currentTab == R.id.nav_doa) {
+            doaSizeSp = (doaSizeSp + delta).coerceIn(18f, 40f)
+            prefs.edit().putFloat("doa_size", doaSizeSp).apply()
+            tvTextSizeValue.text = "${doaSizeSp.toInt()}sp"
+        }
+        refreshCurrentList()
+    }
+
     private fun changeArabSize(delta: Float) {
         arabSizeSp = (arabSizeSp + delta).coerceIn(18f, 44f)
         prefs.edit().putFloat("arab_size", arabSizeSp).apply()
@@ -498,6 +532,10 @@ class MainActivity : AppCompatActivity() {
             for (i in 0 until recyclerView.childCount) {
                 val child = recyclerView.getChildAt(i)
                 child.findViewById<TextView>(R.id.tvAyahArab)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, arabSizeSp)
+                val scale = arabSizeSp / 28f
+                child.findViewById<TextView>(R.id.tvAyahNo)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12f * scale).coerceIn(11f, 19f))
+                child.findViewById<TextView>(R.id.tvAyahLatin)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, (13f * scale).coerceIn(11f, 20f))
+                child.findViewById<TextView>(R.id.tvAyahArti)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, (14f * scale).coerceIn(12f, 22f))
             }
             recyclerView.itemAnimator = null
             recyclerView.requestLayout()
@@ -727,9 +765,9 @@ class MainActivity : AppCompatActivity() {
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val shortcuts = listOf(
             Triple("Al-Qur’an", "Baca & tadabbur", R.drawable.ic_quran) to R.id.nav_quran,
-            Triple("Kitab", "Segera hadir", R.drawable.ic_hadis) to R.id.nav_sholat,
+            Triple("Hadis Pilihan", "Nasihat Rasul", R.drawable.ic_hadis) to R.id.nav_hadis,
             Triple("Doa Harian", "Doa pilihan", R.drawable.ic_doa) to R.id.nav_doa,
-            Triple("Hadis Pilihan", "Nasihat Rasul", R.drawable.ic_hadis) to R.id.nav_hadis
+            Triple("Lainnya", "Segera hadir", R.drawable.ic_more) to R.id.nav_sholat
         )
         shortcuts.chunked(2).forEach { rowItems ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -849,8 +887,11 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(15), dp(13), dp(15), dp(13))
         }
         countdownPanel.addView(makeRawLabel("WAKTU SHOLAT BERIKUTNYA", 10f, 0xFFD8C18A.toInt(), true))
-        tvHomePrayerCountdown = makeRawLabel("Jadwal sedang disiapkan…", 18f, 0xFFFFFFFF.toInt(), true)
-        countdownPanel.addView(tvHomePrayerCountdown, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        val countdownRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        tvHomePrayerCountdown = makeRawLabel("--:--:--", 23f, 0xFFFFE5A7.toInt(), true).apply { gravity = android.view.Gravity.END }
+        countdownRow.addView(makeRawLabel("Menuju waktu sholat", 14f, 0xFFFFFFFF.toInt(), true), LinearLayout.LayoutParams(0, -2, 1f))
+        countdownRow.addView(tvHomePrayerCountdown, LinearLayout.LayoutParams(-2, -2))
+        countdownPanel.addView(countdownRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         prayerPreview.addView(countdownPanel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(11) })
         content.addView(prayerPreview, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
 
@@ -963,25 +1004,15 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER
             background = cardBackground()
-            setPadding(dp(24), dp(30), dp(24), dp(30))
+            setPadding(dp(24), dp(34), dp(24), dp(34))
         }
         card.addView(TextView(this).apply {
-            text = "۞"
-            textSize = 58f
+            text = "✦"
+            textSize = 52f
             gravity = android.view.Gravity.CENTER
             setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent))
         }, LinearLayout.LayoutParams(-1, -2))
-        card.addView(makeLabel("Perpustakaan Kitab", 21f, R.color.text_primary, true).apply { gravity = android.view.Gravity.CENTER },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-        card.addView(makeLabel("Maulid Simtudduror · Barzanji · Ratib", 12f, R.color.text_secondary).apply { gravity = android.view.Gravity.CENTER },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        val coming = makeLabel("COMING SOON", 13f, R.color.accent_text, true).apply {
-            gravity = android.view.Gravity.CENTER
-            background = GradientDrawable().apply { setColor(ContextCompat.getColor(this@MainActivity, R.color.accent_soft)); cornerRadius = dp(18).toFloat() }
-            setPadding(dp(20), dp(10), dp(20), dp(10))
-        }
-        card.addView(coming, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(20) })
-        card.addView(makeLabel("Koleksi bacaan akan hadir pada pembaruan berikutnya.", 12f, R.color.text_secondary).apply { gravity = android.view.Gravity.CENTER },
+        card.addView(makeLabel("COMING SOON", 17f, R.color.accent_text, true).apply { gravity = android.view.Gravity.CENTER },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
         outer.addView(card, LinearLayout.LayoutParams(-1, -2))
         return outer
@@ -1228,8 +1259,11 @@ class MainActivity : AppCompatActivity() {
         }
         val next = upcoming.firstOrNull { it.second.timeInMillis > now.timeInMillis }
             ?: upcoming.first().let { pair -> pair.first to (pair.second.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) } }
-        val timeText = SimpleDateFormat("HH:mm", Locale("id", "ID")).format(next.second.time)
-        tvHomePrayerCountdown.text = "${next.first.uppercase(Locale("id", "ID"))}  ·  $timeText"
+        val remaining = (next.second.timeInMillis - now.timeInMillis).coerceAtLeast(0L) / 1000L
+        val hours = remaining / 3600L
+        val minutes = (remaining % 3600L) / 60L
+        val seconds = remaining % 60L
+        tvHomePrayerCountdown.text = String.format(Locale.ROOT, "%02d:%02d:%02d", hours, minutes, seconds)
     }
 
     // Refresh only two minutes after an actual prayer-time entry, not whenever
@@ -1295,40 +1329,32 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** One coordinated transition is shared by taps and horizontal swipes. */
-    private fun animateContentTransition(change: () -> Unit) {
+    /** Direction-aware transition: next tab enters from the side being navigated toward. */
+    private fun animateContentTransition(direction: Int = 1, change: () -> Unit) {
         val token = ++contentTransitionToken
-        if (!::contentFrame.isInitialized || !contentFrame.isLaidOut || contentFrame.width == 0) {
-            change()
-            return
-        }
+        if (!::contentFrame.isInitialized || !contentFrame.isLaidOut || contentFrame.width == 0) { change(); return }
+        val sign = if (direction >= 0) -1f else 1f
+        val shift = dp(18).toFloat() * sign
         contentFrame.animate().cancel()
-        contentFrame.animate()
-            .alpha(0.22f)
-            .translationX(-dp(8).toFloat())
-            .setDuration(105L)
-            .setInterpolator(AccelerateInterpolator(1.15f))
+        contentFrame.animate().alpha(0.18f).translationX(shift)
+            .setDuration(115L).setInterpolator(AccelerateInterpolator(1.1f))
             .withEndAction {
                 if (token != contentTransitionToken) return@withEndAction
                 change()
-                contentFrame.alpha = 0.22f
-                contentFrame.translationX = dp(8).toFloat()
-                contentFrame.animate()
-                    .alpha(1f)
-                    .translationX(0f)
-                    .setDuration(205L)
-                    .setInterpolator(DecelerateInterpolator(1.65f))
-                    .start()
-            }
-            .start()
+                contentFrame.alpha = 0.18f
+                contentFrame.translationX = -shift
+                contentFrame.animate().alpha(1f).translationX(0f)
+                    .setDuration(230L).setInterpolator(DecelerateInterpolator(1.5f)).start()
+            }.start()
     }
 
     private fun showTab(tabId: Int, animated: Boolean = true) {
         if (animated && currentTab != tabId && ::contentFrame.isInitialized) {
-            animateContentTransition { renderTab(tabId) }
-        } else {
-            renderTab(tabId)
-        }
+            val oldIndex = tabOrder.indexOf(currentTab)
+            val newIndex = tabOrder.indexOf(tabId)
+            val direction = if (oldIndex < 0 || newIndex < 0 || newIndex >= oldIndex) 1 else -1
+            animateContentTransition(direction) { renderTab(tabId) }
+        } else renderTab(tabId)
     }
 
     private fun renderTab(tabId: Int) {
@@ -1342,6 +1368,7 @@ class MainActivity : AppCompatActivity() {
         homeDashboard.visibility = View.GONE
         prayerDashboard.visibility = View.GONE
         kitabDashboard.visibility = View.GONE
+        if (::textSizeControls.isInitialized) textSizeControls.visibility = View.GONE
         heroContainer.visibility = View.GONE
         searchContainer.visibility = View.GONE
         recyclerView.visibility = View.GONE
@@ -1360,8 +1387,8 @@ class MainActivity : AppCompatActivity() {
                 settingsContainer.visibility = View.VISIBLE
             }
             R.id.nav_sholat -> {
-                tvHeaderTitle.text = "Kitab"
-                tvHeaderSub.text = "Maulid, ratib & bacaan pilihan"
+                tvHeaderTitle.text = "Lainnya"
+                tvHeaderSub.text = "Fitur tambahan"
                 kitabDashboard.visibility = View.VISIBLE
             }
             R.id.nav_quran -> {
@@ -1374,6 +1401,8 @@ class MainActivity : AppCompatActivity() {
                 refreshCurrentList()
             }
             R.id.nav_hadis -> {
+                textSizeControls.visibility = View.VISIBLE
+                tvTextSizeValue.text = "${hadisSizeSp.toInt()}sp"
                 tvHeaderTitle.text = "Hadis Pilihan"
                 tvHeaderSub.text = "Hadis pilihan offline"
                 searchContainer.visibility = View.VISIBLE
@@ -1382,6 +1411,8 @@ class MainActivity : AppCompatActivity() {
                 refreshCurrentList()
             }
             R.id.nav_doa -> {
+                textSizeControls.visibility = View.VISIBLE
+                tvTextSizeValue.text = "${doaSizeSp.toInt()}sp"
                 tvHeaderTitle.text = "Doa Harian"
                 tvHeaderSub.text = "Doa pilihan offline"
                 searchContainer.visibility = View.VISIBLE
@@ -1394,7 +1425,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun openSurah(meta: SurahMeta, targetAyah: Int = 1) {
         val safeTargetAyah = targetAyah.coerceIn(1, meta.ayat)
-        animateContentTransition { renderSurah(meta, safeTargetAyah) }
+        animateContentTransition(1) { renderSurah(meta, safeTargetAyah) }
     }
 
     private fun renderSurah(meta: SurahMeta, targetAyah: Int) {
@@ -1461,7 +1492,7 @@ class MainActivity : AppCompatActivity() {
         if (bottomNav.selectedItemId != targetTab) {
             bottomNav.selectedItemId = targetTab // selection listener animates the layer
         } else {
-            animateContentTransition { renderTab(targetTab) }
+            animateContentTransition(-1) { renderTab(targetTab) }
         }
         updateThemeIcon()
         updateChipStyles()
@@ -1499,7 +1530,8 @@ class MainActivity : AppCompatActivity() {
         val s = selectedSurah
         if (s != null) {
             val ayatList = mutableListOf<AyatItem>()
-            for (j in s.juzList) {
+            val candidateJuz = (s.juzList.ifEmpty { (1..30).toList() }).distinct()
+            for (j in candidateJuz) {
                 val arr = loadJuzJson(j) ?: continue
                 for (i in 0 until arr.length()) {
                     val obj = arr.getJSONObject(i)
@@ -1523,12 +1555,21 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+            if (ayatList.isEmpty()) {
+                val cached = juzCache[-s.no] ?: try { JSONArray(openFileInput("quran_surah_${s.no}.json").bufferedReader().use { it.readText() }).also { juzCache[-s.no] = it } } catch (_: Exception) { null }
+                if (cached != null) for (i in 0 until cached.length()) {
+                    val obj = cached.getJSONObject(i)
+                    ayatList.add(AyatItem(s.no, s.nama, obj.getInt("no"), obj.getString("arab"), obj.getString("latin"), obj.getString("arti")))
+                }
+            }
             ayatList.sortBy { it.no }
             val lm = recyclerView.layoutManager as? LinearLayoutManager
             val firstVisible = lm?.findFirstVisibleItemPosition() ?: 0
             val firstTop = lm?.findViewByPosition(firstVisible)?.top ?: 0
             recyclerView.adapter = AyatAdapter(ayatList)
-            if (firstVisible >= 0) recyclerView.post { lm?.scrollToPositionWithOffset(firstVisible, firstTop) }
+            if (ayatList.isEmpty()) {
+                if (loadingSurahNo != s.no) fetchSurahFallback(s, safeTargetFromPrefs(s))
+            } else if (firstVisible >= 0) recyclerView.post { lm?.scrollToPositionWithOffset(firstVisible, firstTop) }
             return
         }
 
@@ -1576,6 +1617,49 @@ class MainActivity : AppCompatActivity() {
                     q.isEmpty() || it.title.lowercase().contains(q) || it.arti.lowercase().contains(q) || it.badge.lowercase().contains(q)
                 }
                 recyclerView.adapter = TextCardAdapter(filtered)
+            }
+        }
+    }
+
+    private fun safeTargetFromPrefs(meta: SurahMeta): Int = prefs.getInt("last_surah_ayat", 1).coerceIn(1, meta.ayat)
+
+    /** Fallback for builds where per-juz assets were not bundled: fetch this surah and cache it locally. */
+    private fun fetchSurahFallback(meta: SurahMeta, targetAyah: Int) {
+        loadingSurahNo = meta.no
+        tvSurahSub.text = "${meta.arti} · ${meta.ayat} ayat · Memuat teks…"
+        ioExecutor.execute {
+            try {
+                val connection = (URL("https://equran.id/api/v2/surat/${meta.no}").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15000; readTimeout = 20000; requestMethod = "GET"
+                    setRequestProperty("User-Agent", "MuslimApk/16.4")
+                }
+                val payload = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val data = JSONObject(payload).getJSONObject("data")
+                val verses = data.getJSONArray("ayat")
+                val rows = JSONArray()
+                for (i in 0 until verses.length()) {
+                    val ay = verses.getJSONObject(i)
+                    rows.put(JSONObject().apply {
+                        put("surah", meta.no); put("nama", meta.nama); put("no", ay.getInt("nomorAyat"))
+                        put("arab", ay.getString("teksArab")); put("latin", ay.getString("teksLatin")); put("arti", ay.getString("teksIndonesia"))
+                    })
+                }
+                openFileOutput("quran_surah_${meta.no}.json", MODE_PRIVATE).use { it.write(rows.toString().toByteArray(Charsets.UTF_8)) }
+                runOnUiThread {
+                    loadingSurahNo = -1
+                    if (selectedSurah?.no == meta.no) {
+                        juzCache[-meta.no] = rows
+                        refreshCurrentList()
+                        recyclerView.post { (recyclerView.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(targetAyah - 1, dp(12)) }
+                        tvSurahSub.text = "${meta.arti} · ${meta.ayat} ayat · ${meta.turun}"
+                    }
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    loadingSurahNo = -1
+                    if (selectedSurah?.no == meta.no) tvSurahSub.text = "${meta.arti} · Gagal memuat ayat. Periksa koneksi internet."
+                }
             }
         }
     }
@@ -1643,6 +1727,10 @@ class MainActivity : AppCompatActivity() {
             h.tvNo.text = a.no.toString()
             h.tvArab.text = a.arab
             h.tvArab.setTextSize(TypedValue.COMPLEX_UNIT_SP, arabSizeSp)
+            val scale = arabSizeSp / 28f
+            h.tvNo.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12f * scale).coerceIn(11f, 19f))
+            h.tvLatin.setTextSize(TypedValue.COMPLEX_UNIT_SP, (13f * scale).coerceIn(11f, 20f))
+            h.tvArti.setTextSize(TypedValue.COMPLEX_UNIT_SP, (14f * scale).coerceIn(12f, 22f))
             h.tvLatin.text = a.latin
             h.tvLatin.visibility = if (showLatin) View.VISIBLE else View.GONE
             h.tvArti.text = a.arti
@@ -1672,7 +1760,10 @@ class MainActivity : AppCompatActivity() {
             h.tvSubtitle.text = item.subtitle
             h.tvBadge.text = item.badge
             h.tvArab.text = item.arab
-            h.tvArab.setTextSize(TypedValue.COMPLEX_UNIT_SP, (arabSizeSp - 2f).coerceAtLeast(18f))
+            val size = if (currentTab == R.id.nav_hadis) hadisSizeSp else doaSizeSp
+            h.tvArab.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+            h.tvLatin.setTextSize(TypedValue.COMPLEX_UNIT_SP, (size * 0.54f).coerceIn(12f, 18f))
+            h.tvArti.setTextSize(TypedValue.COMPLEX_UNIT_SP, (size * 0.58f).coerceIn(13f, 19f))
             h.tvLatin.text = item.latin
             h.tvLatin.visibility = View.VISIBLE
             h.tvArti.text = item.arti
