@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bot Editor Flutter</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #090e1a;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px 12px 32px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .topbar {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+    }
+    .topbar-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .topbar-head h1 { font-size: 1rem; font-weight: 800; color: var(--accent); }
+    .cfg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 640px) { .cfg-grid { grid-template-columns: 1.5fr 1fr 1fr 0.7fr; } }
+    label { display: block; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+    input {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); padding: 8px 10px; border-radius: 9px; font-size: 0.84rem; outline: none;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .card-title { display: flex; justify-content: space-between; align-items: center; font-size: 0.92rem; font-weight: 700; margin-bottom: 10px; }
+    button { border: none; border-radius: 9px; padding: 9px 13px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #06253a; }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-sm { padding: 6px 10px; font-size: 0.75rem; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; }
+    .b-pending { background: #1e293b; color: #cbd5e1; }
+    .b-running { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.5); }
+    .b-success { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.5); }
+    .b-failed  { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+    .session-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-bottom: 8px; }
+    .session-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .timer { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1rem; font-weight: 800; color: var(--accent); }
+    .meta { font-size: 0.74rem; color: var(--muted); margin-top: 4px; word-break: break-all; }
+    .log-box {
+      background: #020617; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem; color: #cbd5e1; max-height: 180px; overflow-y: auto; white-space: pre-wrap;
+    }
+    .hint { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+    .empty { text-align: center; color: var(--muted); font-size: 0.84rem; padding: 14px 0; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-head">
+      <h1>Bot Editor Flutter</h1>
+      <div id="globalStatus" class="badge b-pending">Ready</div>
+    </div>
+    <div class="cfg-grid">
+      <div><label>GitHub Token</label><input type="password" id="ghToken" placeholder="ghp_xxxxxxxx" /></div>
+      <div><label>Owner</label><input type="text" id="ghOwner" placeholder="username" /></div>
+      <div><label>Repo</label><input type="text" id="ghRepo" placeholder="nama-repo" /></div>
+      <div><label>Branch</label><input type="text" id="ghBranch" value="main" /></div>
+    </div>
+    <div class="row">
+      <button id="btnSaveCfg" class="btn-secondary btn-sm">Simpan</button>
+      <button id="btnTestConn" class="btn-primary btn-sm">Tes Koneksi</button>
+      <label style="margin:0;display:inline-flex;align-items:center;gap:5px;text-transform:none;font-size:0.74rem;color:#cbd5e1;">
+        <input type="checkbox" id="keepWorkflow" checked style="width:auto;" />
+        Jaga .github/workflows/build.yml
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>Upload ZIP & Build Actions</span>
+      <span id="pickedName" class="hint" style="margin:0;">Belum ada file</span>
+    </div>
+    <input type="file" id="zipInput" accept=".zip" class="hidden" />
+    <div class="row" style="margin-top:0;">
+      <button id="btnPickZip" class="btn-secondary">Pilih ZIP</button>
+      <button id="btnUploadBuild" class="btn-primary">Upload & Build</button>
+      <button id="btnMonitorLatest" class="btn-secondary">Pantau Actions</button>
+    </div>
+    <div class="hint">ZIP otomatis di-unwrap (kupas 1 folder root), di-push ke branch, lalu dipantau dengan timer.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>Pantau Actions & Timer</span>
+      <button id="btnClearSessions" class="btn-danger btn-sm">Hapus</button>
+    </div>
+    <div id="sessionList"><div class="empty">Belum ada session berjalan.</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>Log</span>
+      <button id="btnClearLog" class="btn-secondary btn-sm">Clear</button>
+    </div>
+    <div id="logBox" class="log-box">[Ready]</div>
+  </div>
+
+  <script>
+    const LS_CFG = "bef_v5_cfg";
+    const LS_SESS = "bef_v5_sess";
+    const el = (id) => document.getElementById(id);
+    const activeTimers = new Map();
+    const activePollers = new Map();
+    let selectedZip = null;
+
+    function log(msg) {
+      const box = el("logBox");
+      box.textContent += `\n[${new Date().toLocaleTimeString("id-ID")}] ${msg}`;
+      box.scrollTop = box.scrollHeight;
+    }
+    function setGlobalStatus(text, cls) {
+      const b = el("globalStatus");
+      b.textContent = text;
+      b.className = `badge ${cls}`;
+    }
+    function formatDuration(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      const p = (n) => String(n).padStart(2, "0");
+      return h > 0 ? `${p(h)}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+    }
+    function loadConfig() {
+      try {
+        const c = JSON.parse(localStorage.getItem(LS_CFG) || "{}");
+        if (c.token) el("ghToken").value = c.token;
+        if (c.owner) el("ghOwner").value = c.owner;
+        if (c.repo) el("ghRepo").value = c.repo;
+        if (c.branch) el("ghBranch").value = c.branch;
+        if (typeof c.keepWorkflow === "boolean") el("keepWorkflow").checked = c.keepWorkflow;
+      } catch {}
+    }
+    function getConfig() {
+      return {
+        token: el("ghToken").value.trim(),
+        owner: el("ghOwner").value.trim(),
+        repo: el("ghRepo").value.trim(),
+        branch: el("ghBranch").value.trim() || "main",
+        keepWorkflow: el("keepWorkflow").checked,
+      };
+    }
+    function saveConfig() { localStorage.setItem(LS_CFG, JSON.stringify(getConfig())); }
+    function loadSessions() { try { return JSON.parse(localStorage.getItem(LS_SESS) || "[]"); } catch { return []; } }
+    function saveSessions(list) { localStorage.setItem(LS_SESS, JSON.stringify(list)); }
+
+    async function ghFetch(path, options = {}) {
+      const { token } = getConfig();
+      if (!token) throw new Error("GitHub Token belum diisi.");
+      const res = await fetch(`https://api.github.com${path}`, {
+        ...options,
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${token}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+          ...(options.headers || {}),
+        },
+      });
+      if (!res.ok) {
+        let msg = res.statusText;
+        try { const j = await res.json(); if (j.message) msg = j.message; } catch {}
+        throw new Error(`GitHub ${res.status}: ${msg}`);
+      }
+      return res.status === 204 ? null : res.json();
+    }
+
+    async function inflateRaw(bytes) {
+      const ds = new DecompressionStream("deflate-raw");
+      const w = ds.writable.getWriter();
+      w.write(bytes); w.close();
+      return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    }
+
+    async function extractZipEntries(arrayBuffer) {
+      const view = new DataView(arrayBuffer);
+      const bytes = new Uint8Array(arrayBuffer);
+      let eocd = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("Bukan ZIP valid.");
+      const total = view.getUint16(eocd + 10, true);
+      let cdOffset = view.getUint32(eocd + 16, true);
+      const dec = new TextDecoder();
+      const entries = [];
+      for (let i = 0; i < total; i++) {
+        if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+        const method = view.getUint16(cdOffset + 10, true);
+        const compSize = view.getUint32(cdOffset + 20, true);
+        const nameLen = view.getUint16(cdOffset + 28, true);
+        const extraLen = view.getUint16(cdOffset + 30, true);
+        const commentLen = view.getUint16(cdOffset + 32, true);
+        const localOffset = view.getUint32(cdOffset + 42, true);
+        const name = dec.decode(bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen));
+        cdOffset += 46 + nameLen + extraLen + commentLen;
+        if (name.endsWith("/") || name.startsWith("__MACOSX/")) continue;
+        const lNameLen = view.getUint16(localOffset + 26, true);
+        const lExtraLen = view.getUint16(localOffset + 28, true);
+        const compData = bytes.slice(localOffset + 30 + lNameLen + lExtraLen, localOffset + 30 + lNameLen + lExtraLen + compSize);
+        let content;
+        if (method === 0) content = compData;
+        else if (method === 8) content = await inflateRaw(compData);
+        else continue;
+        entries.push({ path: name.replace(/^\/+/, ""), content });
+      }
+      const topDirs = new Set(entries.map((e) => e.path.split("/")[0]).filter(Boolean));
+      if (topDirs.size === 1) {
+        const prefix = [...topDirs][0] + "/";
+        if (entries.every((e) => e.path.startsWith(prefix))) {
+          entries.forEach((e) => { e.path = e.path.slice(prefix.length); });
+        }
+      }
+      return entries.filter((e) => e.path && !e.path.startsWith(".git/"));
+    }
+
+    function toBase64(uint8) {
+      let bin = "";
+      for (let i = 0; i < uint8.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, uint8.subarray(i, i + 0x8000));
+      }
+      return btoa(bin);
+    }
+
+    async function uploadZipAndBuild() {
+      saveConfig();
+      const cfg = getConfig();
+      if (!cfg.token || !cfg.owner || !cfg.repo) return alert("Isi Token, Owner, dan Repo.");
+      if (!selectedZip) return alert("Pilih file ZIP dulu.");
+
+      setGlobalStatus("Uploading...", "b-running");
+      log(`Membaca ${selectedZip.name}...`);
+      const entries = await extractZipEntries(await selectedZip.arrayBuffer());
+      if (!entries.length) throw new Error("ZIP kosong.");
+
+      const refData = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/ref/heads/${encodeURIComponent(cfg.branch)}`);
+      const baseCommitSha = refData.object.sha;
+
+      let keptWorkflowBlob = null;
+      if (cfg.keepWorkflow) {
+        try {
+          const wf = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/contents/.github/workflows/build.yml?ref=${encodeURIComponent(cfg.branch)}`);
+          if (wf && wf.content) keptWorkflowBlob = wf.content.replace(/\n/g, "");
+        } catch {}
+      }
+
+      log(`Upload ${entries.length} file...`);
+      const treeItems = [];
+      for (const e of entries) {
+        if (cfg.keepWorkflow && e.path === ".github/workflows/build.yml") continue;
+        const blob = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/blobs`, {
+          method: "POST", body: JSON.stringify({ content: toBase64(e.content), encoding: "base64" }),
+        });
+        treeItems.push({ path: e.path, mode: "100644", type: "blob", sha: blob.sha });
+      }
+      if (cfg.keepWorkflow && keptWorkflowBlob) {
+        const wfBlob = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/blobs`, {
+          method: "POST", body: JSON.stringify({ content: keptWorkflowBlob, encoding: "base64" }),
+        });
+        treeItems.push({ path: ".github/workflows/build.yml", mode: "100644", type: "blob", sha: wfBlob.sha });
+      }
+
+      const newTree = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/trees`, {
+        method: "POST", body: JSON.stringify({ tree: treeItems }),
+      });
+      const newCommit = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/commits`, {
+        method: "POST",
+        body: JSON.stringify({ message: `Upload ${selectedZip.name}`, tree: newTree.sha, parents: [baseCommitSha] }),
+      });
+      await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/git/refs/heads/${encodeURIComponent(cfg.branch)}`, {
+        method: "PATCH", body: JSON.stringify({ sha: newCommit.sha, force: true }),
+      });
+
+      log(`Push sukses: ${newCommit.sha.slice(0, 7)}`);
+      createSession(selectedZip.name, null, newCommit.sha);
+    }
+
+    function renderSessions() {
+      const list = el("sessionList"), sessions = loadSessions();
+      if (!sessions.length) { list.innerHTML = `<div class="empty">Belum ada session berjalan.</div>`; return; }
+      list.innerHTML = sessions.map((s) => {
+        let cls = "b-pending", label = s.status || "queued";
+        if (s.status === "in_progress" || s.status === "queued" || s.status === "waiting") {
+          cls = "b-running"; label = s.status === "in_progress" ? "BUILDING" : s.status.toUpperCase();
+        } else if (s.conclusion === "success") { cls = "b-success"; label = "BERHASIL ✅"; }
+        else if (s.status === "completed") { cls = "b-failed"; label = (s.conclusion || "GAGAL").toUpperCase() + " ❌"; }
+        const elapsed = s.finishedAt ? s.finishedAt - s.startedAt : Date.now() - s.startedAt;
+        const artBtns = (s.artifacts || []).map((a) =>
+          `<button class="btn-success btn-sm" onclick="downloadArtifact('${s.id}', ${a.id}, '${a.name.replace(/'/g, "")}')">⬇ ${a.name}</button>`
+        ).join(" ");
+        return `
+          <div class="session-item">
+            <div class="session-top">
+              <div><strong>${s.title}</strong> <span class="badge ${cls}">${label}</span></div>
+              <div class="timer" id="timer-${s.id}">${formatDuration(elapsed)}</div>
+            </div>
+            <div class="meta">${s.owner}/${s.repo} (${s.branch})${s.runId ? ` • Run #${s.runId}` : ""}${s.headSha ? ` • ${s.headSha.slice(0, 7)}` : ""}</div>
+            <div class="row">
+              ${s.htmlUrl ? `<a href="${s.htmlUrl}" target="_blank" style="text-decoration:none;"><button type="button" class="btn-secondary btn-sm">GitHub</button></a>` : ""}
+              ${artBtns}
+              <button type="button" class="btn-secondary btn-sm" onclick="checkSessionNow('${s.id}')">Cek</button>
+              <button type="button" class="btn-danger btn-sm" onclick="removeSession('${s.id}')">Hapus</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function startTimer(id) {
+      if (activeTimers.has(id)) return;
+      const tick = () => {
+        const s = loadSessions().find((x) => x.id === id);
+        if (!s || s.status === "completed") { clearInterval(activeTimers.get(id)); activeTimers.delete(id); return; }
+        const node = el(`timer-${id}`);
+        if (node) node.textContent = formatDuration(Date.now() - s.startedAt);
+      };
+      activeTimers.set(id, setInterval(tick, 1000));
+      tick();
+    }
+
+    async function fetchArtifacts(owner, repo, runId) {
+      try {
+        const d = await ghFetch(`/repos/${owner}/${repo}/actions/runs/${runId}/artifacts`);
+        return (d.artifacts || []).filter((a) => !a.expired);
+      } catch { return []; }
+    }
+
+    window.downloadArtifact = async function (sessionId, artifactId, name) {
+      const cfg = getConfig(), s = loadSessions().find((x) => x.id === sessionId);
+      const owner = s ? s.owner : cfg.owner, repo = s ? s.repo : cfg.repo;
+      log(`Download ${name}.zip...`);
+      const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/actions/artifacts/${artifactId}/zip`, {
+        headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json" },
+      });
+      if (!res.ok) return log(`Gagal download: HTTP ${res.status}`);
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url; a.download = `${name}.zip`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      log(`Selesai download ${name}.zip`);
+    };
+
+    window.checkSessionNow = async function (id) {
+      const sessions = loadSessions(), s = sessions.find((x) => x.id === id);
+      if (!s) return;
+      try {
+        let run = null;
+        if (s.runId) run = await ghFetch(`/repos/${s.owner}/${s.repo}/actions/runs/${s.runId}`);
+        else if (s.headSha) {
+          const d = await ghFetch(`/repos/${s.owner}/${s.repo}/actions/runs?head_sha=${encodeURIComponent(s.headSha)}`);
+          if (d.workflow_runs && d.workflow_runs.length) { run = d.workflow_runs[0]; s.runId = run.id; s.htmlUrl = run.html_url; }
+        }
+        if (!run) return;
+        s.status = run.status; s.conclusion = run.conclusion; s.htmlUrl = run.html_url;
+        if (run.status === "completed") {
+          s.finishedAt = Date.now();
+          if (run.conclusion === "success") { s.artifacts = await fetchArtifacts(s.owner, s.repo, run.id); setGlobalStatus("Berhasil ✅", "b-success"); log(`[${s.id}] Build BERHASIL!`); }
+          else { setGlobalStatus("Gagal ❌", "b-failed"); log(`[${s.id}] Build GAGAL`); }
+          stopPolling(s.id);
+        } else { setGlobalStatus("Building...", "b-running"); startTimer(s.id); }
+        saveSessions(sessions); renderSessions();
+      } catch (e) { log(`[${s.id}] ${e.message}`); }
+    };
+
+    function startPolling(id) {
+      startTimer(id);
+      if (activePollers.has(id)) return;
+      checkSessionNow(id);
+      activePollers.set(id, setInterval(() => {
+        const s = loadSessions().find((x) => x.id === id);
+        if (!s || s.status === "completed") { stopPolling(id); return; }
+        checkSessionNow(id);
+      }, 8000));
+    }
+
+    function stopPolling(id) {
+      if (activePollers.has(id)) { clearInterval(activePollers.get(id)); activePollers.delete(id); }
+      if (activeTimers.has(id)) { clearInterval(activeTimers.get(id)); activeTimers.delete(id); }
+    }
+
+    window.removeSession = function (id) { stopPolling(id); saveSessions(loadSessions().filter((x) => x.id !== id)); renderSessions(); };
+
+    function createSession(title, runData = null, headSha = null) {
+      const cfg = getConfig(), id = "S-" + Math.random().toString(36).slice(2, 7).toUpperCase();
+      const s = {
+        id, title, owner: cfg.owner, repo: cfg.repo, branch: cfg.branch,
+        headSha: headSha || (runData ? runData.head_sha : null), runId: runData ? runData.id : null,
+        htmlUrl: runData ? runData.html_url : "", status: runData ? runData.status : "queued",
+        conclusion: runData ? runData.conclusion : null,
+        startedAt: runData ? new Date(runData.created_at).getTime() : Date.now(),
+        finishedAt: runData && runData.status === "completed" ? Date.now() : null, artifacts: [],
+      };
+      const list = loadSessions(); list.unshift(s); saveSessions(list); renderSessions();
+      if (s.status !== "completed") startPolling(id);
+    }
+
+    el("btnSaveCfg").addEventListener("click", () => { saveConfig(); log("Config disimpan."); });
+    el("btnTestConn").addEventListener("click", async () => {
+      saveConfig(); const cfg = getConfig();
+      try { const r = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}`); log(`OK: ${r.full_name}`); setGlobalStatus("Connected", "b-success"); }
+      catch (e) { log(e.message); setGlobalStatus("Error", "b-failed"); }
+    });
+    el("btnPickZip").addEventListener("click", () => el("zipInput").click());
+    el("zipInput").addEventListener("change", (e) => {
+      selectedZip = e.target.files[0] || null;
+      el("pickedName").textContent = selectedZip ? `${selectedZip.name} (${(selectedZip.size / 1048576).toFixed(2)} MB)` : "Belum ada file";
+    });
+    el("btnUploadBuild").addEventListener("click", async () => {
+      try { await uploadZipAndBuild(); } catch (e) { log(`Error: ${e.message}`); setGlobalStatus("Error", "b-failed"); alert(e.message); }
+    });
+    el("btnMonitorLatest").addEventListener("click", async () => {
+      saveConfig(); const cfg = getConfig();
+      try {
+        const d = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/actions/runs?per_page=1`);
+        const run = d.workflow_runs && d.workflow_runs[0];
+        if (!run) return log("Tidak ada run.");
+        const existing = loadSessions().find((x) => x.runId === run.id);
+        if (existing) { log(`Run #${run.id} sudah ada.`); if (existing.status !== "completed") startPolling(existing.id); return; }
+        createSession(run.name, run);
+      } catch (e) { log(e.message); }
+    });
+    el("btnClearSessions").addEventListener("click", () => {
+      for (const id of activePollers.keys()) stopPolling(id);
+      localStorage.removeItem(LS_SESS); renderSessions();
+    });
+    el("btnClearLog").addEventListener("click", () => { el("logBox").textContent = "[Ready]"; });
+
+    loadConfig(); renderSessions();
+    loadSessions().forEach((s) => { if (s.status !== "completed") startPolling(s.id); });
+  </script>
+</body>
+</html>
