@@ -31,3 +31,10 @@ v16.4.3: bundled surah index, reading position, calendar icons and Ramadan/Quran
 - Ramadan banner is placed above the unchanged Qur’an feature card and includes a live countdown and “Lihat Persiapan” shortcut.
 - “Lihat Persiapan” opens the renamed “Doa & Niat” tab; Ramadan-specific niat and duas are listed first.
 - Prayer reminders use a normal, silent notification channel (no notification sound or vibration). Android still uses an internal time scheduler to deliver reminders in the background; this is not an audible alarm.
+
+
+## v17.1.7
+- Fixed Qur'an surah navigation animation direction: previous surah slides right, next surah slides left.
+- Replaced the Lainnya placeholder with a Kalender feature.
+- Added a browsable Gregorian/Hijri month grid, with Hijri date below each Gregorian date.
+- Added subtle Friday, today, and Indonesia 2027 national holiday/joint-leave highlights.

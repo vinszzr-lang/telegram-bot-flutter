@@ -898,7 +898,7 @@ class MainActivity : AppCompatActivity() {
             Triple("Al-Qur’an", "Baca & tadabbur", R.drawable.ic_quran) to R.id.nav_quran,
             Triple("Hadis Pilihan", "Nasihat Rasul", R.drawable.ic_hadis) to R.id.nav_hadis,
             Triple("Doa & Niat", "Doa harian dan niat ibadah", R.drawable.ic_doa) to R.id.nav_doa,
-            Triple("Lainnya", "Segera hadir", R.drawable.ic_more) to R.id.nav_sholat
+            Triple("Lainnya", "Fitur tambahan", R.drawable.ic_more) to R.id.nav_sholat
         )
         shortcuts.chunked(2).forEach { rowItems ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -1121,25 +1121,107 @@ class MainActivity : AppCompatActivity() {
     private fun createKitabDashboard(): LinearLayout {
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER
-            setPadding(dp(24), dp(24), dp(24), dp(24))
+            setPadding(dp(16), dp(18), dp(16), dp(24))
         }
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER
+        outer.addView(makeLabel("Fitur lainnya", 20f, R.color.text_primary, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        val calendarTile = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
             background = cardBackground()
-            setPadding(dp(24), dp(34), dp(24), dp(34))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showCalendarPage() }
         }
-        card.addView(TextView(this).apply {
-            text = "✦"
-            textSize = 52f
-            gravity = android.view.Gravity.CENTER
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent))
-        }, LinearLayout.LayoutParams(-1, -2))
-        card.addView(makeLabel("COMING SOON", 17f, R.color.accent_text, true).apply { gravity = android.view.Gravity.CENTER },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
-        outer.addView(card, LinearLayout.LayoutParams(-1, -2))
+        val icon = FrameLayout(this).apply {
+            background = GradientDrawable().apply { setColor(ContextCompat.getColor(this@MainActivity, R.color.accent_soft)); cornerRadius = dp(14).toFloat() }
+            addView(TextView(this@MainActivity).apply { text = "▦"; textSize = 29f; gravity = android.view.Gravity.CENTER; setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_text)) }, FrameLayout.LayoutParams(dp(48), dp(48), android.view.Gravity.CENTER))
+        }
+        calendarTile.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        labels.addView(makeLabel("Kalender", 15f, R.color.text_primary, true))
+        labels.addView(makeLabel("Kalender Masehi & Hijriah", 11f, R.color.text_secondary), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        calendarTile.addView(labels, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        calendarTile.addView(makeLabel("›", 24f, R.color.accent_text, true))
+        outer.addView(calendarTile, LinearLayout.LayoutParams(-1, -2))
         return outer
+    }
+
+    private var calendarMonth = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1) }
+
+    private fun showCalendarPage() {
+        kitabDashboard.removeAllViews()
+        kitabDashboard.setPadding(dp(16), dp(12), dp(16), dp(18))
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        val back = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "‹ Kembali"; isAllCaps = false; textSize = 12f; setOnClickListener { kitabDashboard.removeAllViews(); kitabDashboard.addView(createKitabDashboard()) }
+        }
+        top.addView(back, LinearLayout.LayoutParams(-2, dp(42)))
+        top.addView(makeLabel("Kalender", 20f, R.color.text_primary, true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+        kitabDashboard.addView(top, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        val monthCard = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = cardBackground(); setPadding(dp(12), dp(14), dp(12), dp(14)) }
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        val prev = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "‹"; isAllCaps = false; minWidth = dp(42); setOnClickListener { calendarMonth.add(Calendar.MONTH, -1); showCalendarPage() } }
+        val next = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "›"; isAllCaps = false; minWidth = dp(42); setOnClickListener { calendarMonth.add(Calendar.MONTH, 1); showCalendarPage() } }
+        val monthName = SimpleDateFormat("MMMM yyyy", Locale("id", "ID")).format(calendarMonth.time)
+        val hijriMonth = IslamicCalendar().apply { timeInMillis = calendarMonth.timeInMillis }
+        val hMonths = arrayOf("Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir", "Rajab", "Syaban", "Ramadhan", "Syawal", "Dzulqa'dah", "Dzulhijjah")
+        val hMonthName = hMonths[hijriMonth.get(Calendar.MONTH).coerceIn(0, 11)]
+        val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER }
+        titleBox.addView(makeLabel(monthName, 17f, R.color.text_primary, true).apply { gravity = android.view.Gravity.CENTER })
+        titleBox.addView(makeLabel("$hMonthName ${hijriMonth.get(Calendar.YEAR)} H", 11f, R.color.accent_text, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        header.addView(prev, LinearLayout.LayoutParams(dp(44), dp(44)))
+        header.addView(titleBox, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(next, LinearLayout.LayoutParams(dp(44), dp(44)))
+        monthCard.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        val weekdays = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+        val weekHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        weekdays.forEachIndexed { i, day -> weekHead.addView(makeLabel(day, 10f, if (i == 4) R.color.accent_text else R.color.text_secondary, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(0, dp(30), 1f)) }
+        monthCard.addView(weekHead)
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val first = calendarMonth.clone() as Calendar
+        val offset = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val maxDay = first.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val cells = ((offset + maxDay + 6) / 7) * 7
+        val today = Calendar.getInstance()
+        // Hari libur nasional + cuti bersama Indonesia 2027 (SKB 3 Menteri).
+        val holidays2027 = setOf("01-01", "01-05", "02-05", "02-06", "03-08", "03-09", "03-10", "03-11", "03-12", "03-15", "03-25", "03-26", "03-28", "05-01", "05-06", "05-17", "05-18", "05-19", "05-20", "06-01", "06-06", "08-15", "08-17", "12-24", "12-25", "12-26")
+        for (week in 0 until cells / 7) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (col in 0..6) {
+                val index = week * 7 + col
+                val day = index - offset + 1
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding(dp(1), dp(4), dp(1), dp(4)) }
+                if (day in 1..maxDay) {
+                    val date = (calendarMonth.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day); set(Calendar.HOUR_OF_DAY, 12) }
+                    val hijri = IslamicCalendar().apply { timeInMillis = date.timeInMillis }
+                    val hijriDay = hijri.get(Calendar.DAY_OF_MONTH)
+                    val holidayKey = String.format(Locale.ROOT, "%04d-%02d-%02d", date.get(Calendar.YEAR), date.get(Calendar.MONTH) + 1, day)
+                    val isToday = date.get(Calendar.YEAR) == today.get(Calendar.YEAR) && date.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
+                    val isHoliday = (date.get(Calendar.YEAR) == 2027 && holidays2027.contains(holidayKey.substring(5))) || holidayKey == "2026-12-25"
+                    val bg = when { isToday -> 0x33E5C477; isHoliday -> 0x22E05B5B; col == 4 -> 0x222FA56B; else -> android.graphics.Color.TRANSPARENT }
+                    cell.background = GradientDrawable().apply { setColor(bg); cornerRadius = dp(9).toFloat() }
+                    val dayColor = when { isToday -> 0xFFB88932.toInt(); isHoliday -> 0xFFD65C5C.toInt(); col == 4 -> 0xFF319565.toInt(); else -> ContextCompat.getColor(this@MainActivity, R.color.text_primary) }
+                    cell.addView(makeRawLabel(day.toString(), 13f, dayColor, true).apply { gravity = android.view.Gravity.CENTER })
+                    cell.addView(makeRawLabel(hijriDay.toString(), 9f, ContextCompat.getColor(this@MainActivity, R.color.text_secondary)).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+                }
+                row.addView(cell, LinearLayout.LayoutParams(0, dp(54), 1f).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) })
+            }
+            grid.addView(row, LinearLayout.LayoutParams(-1, -2))
+        }
+        monthCard.addView(grid)
+        val legend = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, 0) }
+        fun addLegend(color: Int, label: String) {
+            val dot = View(this).apply { background = GradientDrawable().apply { setColor(color); shape = GradientDrawable.OVAL } }
+            legend.addView(dot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(4) })
+            legend.addView(makeLabel(label, 9f, R.color.text_secondary), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(9) })
+        }
+        addLegend(0x55319A68, "Jumat")
+        addLegend(0x44D65C5C, "Libur 2027")
+        addLegend(0x66E5C477, "Hari ini")
+        monthCard.addView(legend)
+        monthCard.addView(makeLabel("Angka kecil di bawah tanggal adalah tanggal Hijriah.", 9f, R.color.text_secondary), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+        kitabDashboard.addView(monthCard, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun updateGreeting() {
@@ -1762,9 +1844,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openSurah(meta: SurahMeta, targetAyah: Int = 1) {
+    private fun openSurah(meta: SurahMeta, targetAyah: Int = 1, direction: Int = 1) {
         val safeTargetAyah = targetAyah.coerceIn(1, meta.ayat)
-        animateContentTransition(1) { renderSurah(meta, safeTargetAyah) }
+        animateContentTransition(direction) { renderSurah(meta, safeTargetAyah) }
     }
 
     private fun renderSurah(meta: SurahMeta, targetAyah: Int) {
@@ -1807,7 +1889,7 @@ class MainActivity : AppCompatActivity() {
         if (prev != null) {
             btnPrevSurah.isEnabled = true
             btnPrevSurah.text = prev.nama
-            btnPrevSurah.setOnClickListener { openSurah(prev) }
+            btnPrevSurah.setOnClickListener { openSurah(prev, direction = -1) }
         } else {
             btnPrevSurah.isEnabled = false
             btnPrevSurah.text = "Awal"
@@ -1817,7 +1899,7 @@ class MainActivity : AppCompatActivity() {
         if (next != null) {
             btnNextSurah.isEnabled = true
             btnNextSurah.text = next.nama
-            btnNextSurah.setOnClickListener { openSurah(next) }
+            btnNextSurah.setOnClickListener { openSurah(next, direction = 1) }
         } else {
             btnNextSurah.isEnabled = true
             btnNextSurah.text = "Daftar"
