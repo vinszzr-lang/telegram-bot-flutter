@@ -1,0 +1,672 @@
+{
+  "doa": [
+    {
+      "kategori": "Makan & Minum",
+      "judul": "Doa Sebelum Makan",
+      "arab": "اَللّٰهُمَّ بَارِكْ لَنَا فِيْمَا رَزَقْتَنَا وَقِنَا عَذَابَ النَّارِ",
+      "latin": "Allahumma barik lana fima razaqtana wa qina 'adzaban-nar.",
+      "arti": "Ya Allah, berkahilah kami dalam rezeki yang telah Engkau berikan kepada kami dan peliharalah kami dari siksa api neraka."
+    },
+    {
+      "kategori": "Makan & Minum",
+      "judul": "Doa Sesudah Makan",
+      "arab": "اَلْحَمْدُ لِلّٰهِ الَّذِيْ أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مِنَ الْمُسْلِمِيْنَ",
+      "latin": "Alhamdulillahilladzi ath'amana wa saqana wa ja'alana minal muslimin.",
+      "arti": "Segala puji bagi Allah yang telah memberi kami makan dan minum, serta menjadikan kami termasuk golongan orang-orang muslim."
+    },
+    {
+      "kategori": "Makan & Minum",
+      "judul": "Doa Lupa Membaca Basmalah Saat Makan",
+      "arab": "بِسْمِ اللّٰهِ أَوَّلَهُ وَآخِرَهُ",
+      "latin": "Bismillahi awwalahu wa akhirahu.",
+      "arti": "Dengan menyebut nama Allah di awal dan di akhirnya."
+    },
+    {
+      "kategori": "Makan & Minum",
+      "judul": "Doa Sesudah Minum",
+      "arab": "اَلْحَمْدُ لِلّٰهِ الَّذِيْ جَعَلَهُ عَذْبًا فُرَاتًا بِرَحْمَتِهِ وَلَمْ يَجْعَلْهُ مِلْحًا أُجَاجًا بِذُنُوْبِنَا",
+      "latin": "Alhamdulillahilladzi ja'alahu 'adzban furatan birahmatihi wa lam yaj'alhu milhan ujajan bidzunubina.",
+      "arti": "Segala puji bagi Allah yang telah menjadikan air ini segar dan tawar dengan rahmat-Nya, dan tidak menjadikannya asin dan pahit karena dosa-dosa kami."
+    },
+    {
+      "kategori": "Tidur & Bangun",
+      "judul": "Doa Sebelum Tidur",
+      "arab": "بِسْمِكَ اللّٰهُمَّ أَحْيَا وَبِسْمِكَ أَمُوْتُ",
+      "latin": "Bismika Allahumma ahya wa bismika amut.",
+      "arti": "Dengan menyebut nama-Mu ya Allah aku hidup dan dengan menyebut nama-Mu aku mati."
+    },
+    {
+      "kategori": "Tidur & Bangun",
+      "judul": "Doa Bangun Tidur",
+      "arab": "اَلْحَمْدُ لِلّٰهِ الَّذِيْ أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُوْرُ",
+      "latin": "Alhamdulillahilladzi ahyana ba'da ma amatana wa ilaihin-nusyur.",
+      "arti": "Segala puji bagi Allah yang telah menghidupkan kami setelah mematikan kami, dan kepada-Nya-lah kami kembali."
+    },
+    {
+      "kategori": "Rumah & Kamar Mandi",
+      "judul": "Doa Masuk Kamar Mandi",
+      "arab": "اَللّٰهُمَّ إِنِّيْ أَعُوْذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ",
+      "latin": "Allahumma inni a'udzu bika minal khubutsi wal khaba'its.",
+      "arti": "Ya Allah, sesungguhnya aku berlindung kepada-Mu dari godaan setan laki-laki dan perempuan."
+    },
+    {
+      "kategori": "Rumah & Kamar Mandi",
+      "judul": "Doa Keluar Kamar Mandi",
+      "arab": "غُفْرَانَكَ الْحَمْدُ لِلّٰهِ الَّذِيْ أَذْهَبَ عَنِّي الْأَذَى وَعَافَانِيْ",
+      "latin": "Ghufranaka. Alhamdulillahilladzi adzhaba 'annil adza wa 'afani.",
+      "arti": "Aku memohon ampunan-Mu. Segala puji bagi Allah yang telah menghilangkan penyakit dari tubuhku dan menyehatkanku."
+    },
+    {
+      "kategori": "Rumah & Kamar Mandi",
+      "judul": "Doa Keluar Rumah",
+      "arab": "بِسْمِ اللّٰهِ تَوَكَّلْتُ عَلَى اللّٰهِ لاَ حَوْلَ وَلاَ قُوَّةَ إِلاَّ بِاللّٰهِ",
+      "latin": "Bismillahi tawakkaltu 'alallahi la haula wa la quwwata illa billah.",
+      "arti": "Dengan menyebut nama Allah, aku bertawakal kepada Allah. Tiada daya dan upaya melainkan dengan pertolongan Allah."
+    },
+    {
+      "kategori": "Rumah & Kamar Mandi",
+      "judul": "Doa Masuk Rumah",
+      "arab": "اَللّٰهُمَّ إِنِّيْ أَسْأَلُكَ خَيْرَ الْمَوْلِجِ وَخَيْرَ الْمَخْرَجِ بِسْمِ اللّٰهِ وَلَجْنَا وَبِسْمِ اللّٰهِ خَرَجْنَا وَعَلَى اللّٰهِ رَبِّنَا تَوَكَّلْنَا",
+      "latin": "Allahumma inni as'aluka khairal mauliji wa khairal makhraji, bismillahi walajna wa bismillahi kharajna wa 'alallahi rabbina tawakkalna.",
+      "arti": "Ya Allah, sesungguhnya aku memohon kepada-Mu kebaikan tempat masuk dan tempat keluar. Dengan nama Allah kami masuk, dengan nama Allah kami keluar, dan kepada Allah Tuhan kami, kami bertawakal."
+    },
+    {
+      "kategori": "Masjid & Ibadah",
+      "judul": "Doa Masuk Masjid",
+      "arab": "اَللّٰهُمَّ افْتَحْ لِيْ أَبْوَابَ رَحْمَتِكَ",
+      "latin": "Allahummaftah li abwaba rahmatik.",
+      "arti": "Ya Allah, bukakanlah untukku pintu-pintu rahmat-Mu."
+    },
+    {
+      "kategori": "Masjid & Ibadah",
+      "judul": "Doa Keluar Masjid",
+      "arab": "اَللّٰهُمَّ إِنِّيْ أَسْأَلُكَ مِنْ فَضْلِكَ",
+      "latin": "Allahumma inni as'aluka min fadhlik.",
+      "arti": "Ya Allah, sesungguhnya aku memohon kepada-Mu dari karunia-Mu."
+    },
+    {
+      "kategori": "Masjid & Ibadah",
+      "judul": "Doa Sesudah Wudhu",
+      "arab": "أَشْهَدُ أَنْ لاَ إِلٰهَ إِلاَّ اللّٰهُ وَحْدَهُ لاَ شَرِيْكَ لَهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ، اَللّٰهُمَّ اجْعَلْنِيْ مِنَ التَّوَّابِيْنَ وَاجْعَلْنِيْ مِنَ الْمُتَطَهِّرِيْنَ",
+      "latin": "Asyhadu an la ilaha illallahu wahdahu la syarika lahu wa asyhadu anna Muhammadan 'abduhu wa rasuluh. Allahummaj'alni minat-tawwabina waj'alni minal mutathahhirin.",
+      "arti": "Aku bersaksi bahwa tiada Tuhan selain Allah Yang Maha Esa, tiada sekutu bagi-Nya. Dan aku bersaksi bahwa Nabi Muhammad adalah hamba dan utusan-Nya. Ya Allah, jadikanlah aku termasuk orang-orang yang bertaubat dan bersuci."
+    },
+    {
+      "kategori": "Perjalanan",
+      "judul": "Doa Naik Kendaraan",
+      "arab": "سُبْحَانَ الَّذِيْ سَخَّرَ لَنَا هٰذَا وَمَا كُنَّا لَهُ مُقْرِنِيْنَ وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُوْنَ",
+      "latin": "Subhanalladzi sakhkhara lana hadza wa ma kunna lahu muqrinin, wa inna ila rabbina lamunqalibun.",
+      "arti": "Maha Suci Allah yang telah menundukkan kendaraan ini bagi kami padahal kami sebelumnya tidak mampu menguasainya, dan sesungguhnya kami akan kembali kepada Tuhan kami."
+    },
+    {
+      "kategori": "Sehari-hari",
+      "judul": "Doa Bercermin",
+      "arab": "اَللّٰهُمَّ كَمَا حَسَّنْتَ خَلْقِيْ فَحَسِّنْ خُلُقِيْ",
+      "latin": "Allahumma kama hassanta khalqi fahassin khuluqi.",
+      "arti": "Ya Allah, sebagaimana Engkau telah memperbagus penciptaanku, maka perbaguslah pula akhlakku."
+    },
+    {
+      "kategori": "Sehari-hari",
+      "judul": "Doa Memakai Pakaian",
+      "arab": "اَلْحَمْدُ لِلّٰهِ الَّذِيْ كَسَانِيْ هٰذَا وَرَزَقَنِيْهِ مِنْ غَيْرِ حَوْلٍ مِنِّيْ وَلاَ قُوَّةٍ",
+      "latin": "Alhamdulillahilladzi kasani hadza wa razaqanihi min ghairi haulin minni wa la quwwatin.",
+      "arti": "Segala puji bagi Allah yang telah memakaikan pakaian ini kepadaku dan mengaruniakannya kepadaku tanpa daya dan kekuatan dariku."
+    },
+    {
+      "kategori": "Sehari-hari",
+      "judul": "Doa Melepas Pakaian",
+      "arab": "بِسْمِ اللّٰهِ الَّذِيْ لاَ إِلٰهَ إِلاَّ هُوَ",
+      "latin": "Bismillahilladzi la ilaha illa huwa.",
+      "arti": "Dengan menyebut nama Allah yang tiada Tuhan selain Dia."
+    },
+    {
+      "kategori": "Sehari-hari",
+      "judul": "Doa Sebelum Belajar",
+      "arab": "رَبِّ زِدْنِيْ عِلْمًا وَارْزُقْنِيْ فَهْمًا",
+      "latin": "Rabbi zidni 'ilman warzuqni fahman.",
+      "arti": "Ya Allah, tambahkanlah aku ilmu dan berilah aku pemahaman yang baik."
+    },
+    {
+      "kategori": "Sehari-hari",
+      "judul": "Doa Kedua Orang Tua",
+      "arab": "رَبِّ اغْفِرْ لِيْ وَلِوَالِدَيَّ وَارْحَمْهُمَا كَمَا رَبَّيَانِيْ صَغِيْرًا",
+      "latin": "Rabbighfir li waliwalidayya warhamhuma kama rabbayani shaghira.",
+      "arti": "Ya Allah, ampunilah dosaku dan dosa kedua orang tuaku, serta sayangilah mereka sebagaimana mereka menyayangiku di waktu kecil."
+    },
+    {
+      "kategori": "Sehari-hari",
+      "judul": "Doa Kebaikan Dunia Akhirat (Sapu Jagat)",
+      "arab": "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
+      "latin": "Rabbana atina fid-dunya hasanatan wa fil akhirati hasanatan wa qina 'adzaban-nar.",
+      "arti": "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat, serta peliharalah kami dari siksa api neraka."
+    },
+    {
+      "kategori": "Belajar",
+      "judul": "Doa Memohon Ilmu",
+      "arab": "رَبِّ زِدْنِي عِلْمًا",
+      "latin": "Rabbi zidni ‘ilma.",
+      "arti": "Ya Tuhanku, tambahkanlah ilmu kepadaku."
+    },
+    {
+      "kategori": "Keluarga",
+      "judul": "Doa untuk Kedua Orang Tua",
+      "arab": "رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا",
+      "latin": "Rabbirhamhuma kama rabbayani shaghira.",
+      "arti": "Wahai Tuhanku, sayangilah keduanya sebagaimana mereka mendidikku ketika kecil."
+    },
+    {
+      "kategori": "Cuaca",
+      "judul": "Doa Ketika Hujan",
+      "arab": "اللَّهُمَّ صَيِّبًا نَافِعًا",
+      "latin": "Allahumma shayyiban nafi’an.",
+      "arti": "Ya Allah, jadikanlah hujan ini hujan yang bermanfaat."
+    },
+    {
+      "kategori": "Puasa",
+      "judul": "Doa Berbuka Puasa",
+      "arab": "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ",
+      "latin": "Dzahabazh-zhama’u wabtallatil-‘uruqu wa tsabatal-ajru insya Allah.",
+      "arti": "Telah hilang dahaga, urat-urat telah basah, dan pahala telah ditetapkan, insya Allah."
+    },
+    {
+      "kategori": "Cuaca",
+      "judul": "Doa Ketika Mendengar Petir",
+      "arab": "سُبْحَانَ الَّذِي يُسَبِّحُ الرَّعْدُ بِحَمْدِهِ وَالْمَلَائِكَةُ مِنْ خِيفَتِهِ",
+      "latin": "Subhanalladzi yusabbihur-ra’du bihamdihi wal-mala’ikatu min khifatih.",
+      "arti": "Mahasuci Allah yang guruh bertasbih dengan memuji-Nya, demikian pula para malaikat karena takut kepada-Nya."
+    },
+    {
+      "kategori": "Istighfar",
+      "judul": "Doa Memohon Ampunan",
+      "arab": "رَبَّنَا ظَلَمْنَا أَنْفُسَنَا وَإِنْ لَمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ",
+      "latin": "Rabbana zhalamna anfusana wa il lam taghfir lana wa tarhamna lanakunanna minal-khasirin.",
+      "arti": "Ya Tuhan kami, kami telah menzalimi diri kami. Jika Engkau tidak mengampuni dan merahmati kami, niscaya kami termasuk orang-orang yang rugi."
+    },
+    {
+      "kategori": "Rajab · doa populer, riwayat diperselisihkan",
+      "judul": "Doa Bulan Rajab",
+      "arab": "اللَّهُمَّ بَارِكْ لَنَا فِي رَجَبَ وَشَعْبَانَ وَبَلِّغْنَا رَمَضَانَ",
+      "latin": "Allahumma barik lana fi Rajaba wa Sya’bana wa ballighna Ramadhana.",
+      "arti": "Ya Allah, berkahilah kami pada bulan Rajab dan Syakban, serta sampaikanlah kami kepada bulan Ramadan."
+    },
+    {
+      "kategori": "Doa pilihan",
+      "judul": "Doa Memohon Keteguhan Hati",
+      "arab": "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ",
+      "latin": "Ya Muqallibal-qulub, tsabbit qalbi ‘ala dinik.",
+      "arti": "Wahai Zat yang membolak-balikkan hati, teguhkanlah hatiku di atas agama-Mu."
+    },
+    {
+      "kategori": "Belajar",
+      "judul": "Doa Memohon Ilmu yang Bermanfaat",
+      "arab": "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا",
+      "latin": "Allahumma inni as’aluka ‘ilman nafi’an wa rizqan thayyiban wa ‘amalan mutaqabbalan.",
+      "arti": "Ya Allah, aku memohon ilmu yang bermanfaat, rezeki yang baik, dan amal yang diterima."
+    },
+    {
+      "kategori": "Ketenangan",
+      "judul": "Doa Ketika Gelisah",
+      "arab": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ وَالْعَجْزِ وَالْكَسَلِ وَالْبُخْلِ وَالْجُبْنِ وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ",
+      "latin": "Allahumma inni a’udzu bika minal-hammi wal-hazan, wal-‘ajzi wal-kasal, wal-bukhli wal-jubn, wa dhala’id-daini wa ghalabatir-rijal.",
+      "arti": "Ya Allah, aku berlindung kepada-Mu dari kegelisahan, kesedihan, kelemahan, kemalasan, sifat kikir, sifat pengecut, lilitan utang, dan tekanan orang lain."
+    },
+    {
+      "kategori": "Perlindungan",
+      "judul": "Doa Memohon Perlindungan",
+      "arab": "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+      "latin": "Bismillahil-ladzi la yadhurru ma’asmihi syai’un fil-ardhi wa la fis-sama’i wa huwas-sami’ul-‘alim.",
+      "arti": "Dengan nama Allah, yang bersama nama-Nya tidak ada sesuatu pun di bumi dan di langit yang dapat membahayakan. Dia Maha Mendengar lagi Maha Mengetahui."
+    },
+    {
+      "kategori": "Doa pilihan",
+      "judul": "Doa Memohon Kemudahan",
+      "arab": "اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا",
+      "latin": "Allahumma la sahla illa ma ja’altahu sahla, wa anta taj’alul-hazna idza syi’ta sahla.",
+      "arti": "Ya Allah, tidak ada kemudahan kecuali yang Engkau jadikan mudah. Engkau dapat menjadikan kesulitan menjadi mudah jika Engkau kehendaki."
+    },
+    {
+      "kategori": "Doa pilihan",
+      "judul": "Doa Memohon Petunjuk",
+      "arab": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى",
+      "latin": "Allahumma inni as’alukal-huda wat-tuqa wal-‘afafa wal-ghina.",
+      "arti": "Ya Allah, aku memohon petunjuk, ketakwaan, penjagaan kehormatan, dan kecukupan."
+    },
+    {
+      "kategori": "Ibadah",
+      "judul": "Doa Setelah Salat",
+      "arab": "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
+      "latin": "Allahumma a’inni ‘ala dzikrika wa syukrika wa husni ‘ibadatik.",
+      "arti": "Ya Allah, bantulah aku untuk mengingat-Mu, bersyukur kepada-Mu, dan beribadah dengan baik kepada-Mu."
+    },
+    {
+      "kategori": "Awal Bulan",
+      "judul": "Doa Melihat Hilal",
+      "arab": "اللَّهُمَّ أَهِلَّهُ عَلَيْنَا بِالْأَمْنِ وَالْإِيمَانِ وَالسَّلَامَةِ وَالْإِسْلَامِ وَالتَّوْفِيقِ لِمَا تُحِبُّ وَتَرْضَى",
+      "latin": "Allahumma ahillahu ‘alaina bil-amni wal-iman was-salamati wal-islam wat-taufiqi lima tuhibbu wa tardha.",
+      "arti": "Ya Allah, tampakkanlah hilal ini kepada kami dengan keamanan, keimanan, keselamatan, Islam, dan taufik untuk melakukan hal yang Engkau cintai dan ridai."
+    },
+    {
+      "kategori": "Kesehatan",
+      "judul": "Doa Menjenguk Orang Sakit",
+      "arab": "أَسْأَلُ اللَّهَ الْعَظِيمَ رَبَّ الْعَرْشِ الْعَظِيمِ أَنْ يَشْفِيَكَ",
+      "latin": "As’alullahal-‘azhima rabbal-‘arsyil-‘azhimi an yasyfiyaka.",
+      "arti": "Aku memohon kepada Allah Yang Maha Agung, Tuhan Arasy yang agung, agar menyembuhkanmu."
+    },
+    {
+      "kategori": "Adab",
+      "judul": "Doa Saat Bersin",
+      "arab": "الْحَمْدُ لِلَّهِ",
+      "latin": "Alhamdulillah.",
+      "arti": "Segala puji bagi Allah."
+    },
+    {
+      "kategori": "Istighfar",
+      "judul": "Doa Memohon Ampun dan Bertobat",
+      "arab": "رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ",
+      "latin": "Rabbighfir li wa tub ‘alayya innaka antat-tawwabur-rahim.",
+      "arti": "Wahai Tuhanku, ampunilah aku dan terimalah tobatku. Sesungguhnya Engkau Maha Penerima Tobat lagi Maha Penyayang."
+    }
+  ],
+  "hadits": [
+    {
+      "no": 1,
+      "judul": "Amal Tergantung Niat",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
+      "latin": "Innamal a'malu binniyat wa innama likullimri-in ma nawa.",
+      "arti": "Sesungguhnya setiap amal perbuatan tergantung pada niatnya, dan setiap orang akan mendapatkan sesuai dengan apa yang diniatkannya."
+    },
+    {
+      "no": 2,
+      "judul": "Agama adalah Nasihat",
+      "riwayat": "HR. Muslim",
+      "arab": "الدِّينُ النَّصِيحَةُ",
+      "latin": "Ad-dinu an-nasihah.",
+      "arti": "Agama itu adalah nasihat."
+    },
+    {
+      "no": 3,
+      "judul": "Senyum adalah Sedekah",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ",
+      "latin": "Tabassumuka fi wajhi akhika laka shadaqah.",
+      "arti": "Senyummu di hadapan saudaramu adalah sedekah bagimu."
+    },
+    {
+      "no": 4,
+      "judul": "Jangan Marah",
+      "riwayat": "HR. Bukhari",
+      "arab": "لاَ تَغْضَبْ",
+      "latin": "La taghdhab.",
+      "arti": "Janganlah engkau marah (maka bagimu surga)."
+    },
+    {
+      "no": 5,
+      "judul": "Menuntut Ilmu Wajib",
+      "riwayat": "HR. Ibnu Majah",
+      "arab": "طَلَبُ الْعِلْمِ فَرِيضَةٌ عَلَى كُلِّ مُسْلِمٍ",
+      "latin": "Thalabul 'ilmi faridhatun 'ala kulli muslim.",
+      "arti": "Menuntut ilmu adalah kewajiban atas setiap muslim."
+    },
+    {
+      "no": 6,
+      "judul": "Sebaik-baik Manusia",
+      "riwayat": "HR. Ahmad",
+      "arab": "خَيْرُ النَّاسِ أَنْفَعُهُمْ لِلنَّاسِ",
+      "latin": "Khairun-nasi anfa'uhum lin-nas.",
+      "arti": "Sebaik-baik manusia adalah yang paling bermanfaat bagi manusia lainnya."
+    },
+    {
+      "no": 7,
+      "judul": "Kebersihan Sebagian dari Iman",
+      "riwayat": "HR. Muslim",
+      "arab": "الطُّهُورُ شَطْرُ الإِيمَانِ",
+      "latin": "Ath-thuhuru syathrul iman.",
+      "arti": "Kesucian (kebersihan) adalah sebagian dari iman."
+    },
+    {
+      "no": 8,
+      "judul": "Mencintai Saudara seperti Diri Sendiri",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "لاَ يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
+      "latin": "La yu'minu ahadukum hatta yuhibba li-akhihi ma yuhibbu linafsih.",
+      "arti": "Tidak sempurna iman salah seorang di antara kalian hingga ia mencintai untuk saudaranya apa yang ia cintai untuk dirinya sendiri."
+    },
+    {
+      "no": 9,
+      "judul": "Berkata Baik atau Diam",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ",
+      "latin": "Man kana yu'minu billahi wal yaumil akhir falyaqul khairan au liyashmut.",
+      "arti": "Barangsiapa beriman kepada Allah dan hari akhir, hendaklah ia berkata baik atau diam."
+    },
+    {
+      "no": 10,
+      "judul": "Meninggalkan yang Tidak Bermanfaat",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "مِنْ حُسْنِ إِسْلاَمِ الْمَرْءِ تَرْكُهُ مَا لاَ يَعْنِيهِ",
+      "latin": "Min husni islamil mar'i tarkuhu ma la ya'nih.",
+      "arti": "Di antara kebaikan Islam seseorang adalah meninggalkan hal yang tidak bermanfaat baginya."
+    },
+    {
+      "no": 11,
+      "judul": "Belajar dan Mengajarkan Al-Qur'an",
+      "riwayat": "HR. Bukhari",
+      "arab": "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ",
+      "latin": "Khairukum man ta'allamal Qur'ana wa 'allamah.",
+      "arti": "Sebaik-baik kalian adalah orang yang belajar Al-Qur'an dan mengajarkannya."
+    },
+    {
+      "no": 12,
+      "judul": "Berbakti kepada Orang Tua",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "رِضَى الرَّبِّ فِي رِضَى الْوَالِدِ وَسَخَطُ الرَّبِّ فِي سَخَطِ الْوَالِدِ",
+      "latin": "Ridhar-rabbi fi ridhal walidi wa sakhathur-rabbi fi sakhathil walid.",
+      "arti": "Ridha Allah tergantung pada ridha orang tua, dan murka Allah tergantung pada murka orang tua."
+    },
+    {
+      "no": 13,
+      "judul": "Surga di Bawah Telapak Kaki Ibu",
+      "riwayat": "HR. Ahmad & Nasai",
+      "arab": "الْجَنَّةُ تَحْتَ أَقْدَامِ الأُمَّهَاتِ",
+      "latin": "Al-jannatu tahta aqdamill ummahat.",
+      "arti": "Surga itu berada di bawah telapak kaki para ibu."
+    },
+    {
+      "no": 14,
+      "judul": "Malu Sebagian dari Iman",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "الْحَيَاءُ شُعْبَةٌ مِنَ الإِيمَانِ",
+      "latin": "Al-haya'u syu'batun minal iman.",
+      "arti": "Rasa malu adalah salah satu cabang dari iman."
+    },
+    {
+      "no": 15,
+      "judul": "Mudahkan Jangan Persulit",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "يَسِّرُوا وَلاَ تُعَسِّرُوا وَبَشِّرُوا وَلاَ تُنَفِّرُوا",
+      "latin": "Yassiru wa la tu'assiru wa basysyiru wa la tunaffiru.",
+      "arti": "Permudahlah dan jangan persulit, berilah kabar gembira dan jangan membuat orang lari."
+    },
+    {
+      "no": 16,
+      "judul": "Doa adalah Inti Ibadah",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "الدُّعَاءُ هُوَ الْعِبَادَةُ",
+      "latin": "Ad-du'a-u huwal 'ibadah.",
+      "arti": "Doa itu adalah ibadah."
+    },
+    {
+      "no": 17,
+      "judul": "Allah Menyukai Keindahan",
+      "riwayat": "HR. Muslim",
+      "arab": "إِنَّ اللَّهَ جَمِيلٌ يُحِبُّ الْجَمَالَ",
+      "latin": "Innallaha jamilun yuhibbul jamal.",
+      "arti": "Sesungguhnya Allah Maha Indah dan menyukai keindahan."
+    },
+    {
+      "no": 18,
+      "judul": "Allah Melihat Hati dan Amal",
+      "riwayat": "HR. Muslim",
+      "arab": "إِنَّ اللَّهَ لاَ يَنْظُرُ إِلَى صُوَرِكُمْ وَأَمْوَالِكُمْ وَلَكِنْ يَنْظُرُ إِلَى قُلُوبِكُمْ وَأَعْمَالِكُمْ",
+      "latin": "Innallaha la yanzhuru ila shuwarikum wa amwalikum wa lakin yanzhuru ila qulubikum wa a'malikum.",
+      "arti": "Sesungguhnya Allah tidak melihat kepada rupa dan harta kalian, tetapi Dia melihat kepada hati dan amal perbuatan kalian."
+    },
+    {
+      "no": 19,
+      "judul": "Berakhlak Mulia kepada Manusia",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "اتَّقِ اللَّهِ حَيْثُمَا كُنْتَ وَأَتْبِعِ السَّيِّئَةَ الْحَسَنَةَ تَمْحُهَا وَخَالِقِ النَّاسَ بِخُلُقٍ حَسَنٍ",
+      "latin": "Ittaqillaha haitsuma kunta wa atbi'is-sayyi'atal hasanata tamhuha wa khaliqin-nasa bikhuluqin hasan.",
+      "arti": "Bertakwalah kepada Allah di mana saja engkau berada, ikutilah keburukan dengan kebaikan niscaya ia akan menghapusnya, dan pergaulilah manusia dengan akhlak yang baik."
+    },
+    {
+      "no": 20,
+      "judul": "Sampaikan Walau Satu Ayat",
+      "riwayat": "HR. Bukhari",
+      "arab": "بَلِّغُوا عَنِّي وَلَوْ آيَةً",
+      "latin": "Ballighu 'anni walau ayah.",
+      "arti": "Sampaikanlah dariku walau hanya satu ayat."
+    },
+    {
+      "no": 21,
+      "judul": "Tidak Boleh Membahayakan",
+      "riwayat": "HR. Ibnu Majah",
+      "arab": "لاَ ضَرَرَ وَلاَ ضِرَارَ",
+      "latin": "La dharara wa la dhirar.",
+      "arti": "Tidak boleh membahayakan diri sendiri dan tidak boleh membahayakan orang lain."
+    },
+    {
+      "no": 22,
+      "judul": "Orang Kuat yang Menahan Amarah",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "لَيْسَ الشَّدِيدُ بِالصُّرَعَةِ إِنَّمَا الشَّدِيدُ الَّذِي يَمْلِكُ نَفْسَهُ عِنْدَ الْغَضَبِ",
+      "latin": "Laisasy-syadidu bish-shura'ah innamasy-syadidul ladzi yamliku nafsahu 'indal ghadhab.",
+      "arti": "Orang kuat bukanlah yang pandai bergulat, melainkan orang yang mampu menahan dirinya ketika marah."
+    },
+    {
+      "no": 23,
+      "judul": "Zuhud di Dunia",
+      "riwayat": "HR. Ibnu Majah",
+      "arab": "ازْهَدْ فِي الدُّنْيَا يُحِبُّكَ اللَّهُ",
+      "latin": "Izhad fid-dunya yuhibbukallah.",
+      "arti": "Zuhudlah terhadap dunia, niscaya Allah akan mencintaimu."
+    },
+    {
+      "no": 24,
+      "judul": "Tangan di Atas Lebih Baik",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "الْيَدُ الْعُلْيَا خَيْرٌ مِنَ الْيَدِ السُّفْلَى",
+      "latin": "Al-yadul 'ulya khairun minal yadis-sufla.",
+      "arti": "Tangan di atas (yang memberi) lebih baik daripada tangan di bawah (yang meminta)."
+    },
+    {
+      "no": 25,
+      "judul": "Sedekah Tidak Mengurangi Harta",
+      "riwayat": "HR. Muslim",
+      "arab": "مَا نَقَصَتْ صَدَقَةٌ مِنْ مَالٍ",
+      "latin": "Ma naqashat shadaqatun min mal.",
+      "arti": "Tidaklah sedekah itu mengurangi harta seseorang."
+    },
+    {
+      "no": 26,
+      "judul": "Jauhi Sifat Dengki (Hasad)",
+      "riwayat": "HR. Abu Daud",
+      "arab": "إِيَّاكُمْ وَالْحَسَدَ فَإِنَّ الْحَسَدَ يَأْكُلُ الْحَسَنَاتِ كَمَا تَأْكُلُ النَّارُ الْحَطَبَ",
+      "latin": "Iyyakum wal hasada fa innal hasada ya'kulul hasanati kama ta'kulun-narul hathab.",
+      "arti": "Jauhilah sifat hasad (dengki), karena sesungguhnya hasad memakan kebaikan sebagaimana api memakan kayu bakar."
+    },
+    {
+      "no": 27,
+      "judul": "Menunjukkan Kebaikan",
+      "riwayat": "HR. Muslim",
+      "arab": "الدَّالُّ عَلَى الْخَيْرِ كَفَاعِلِهِ",
+      "latin": "Ad-dallu 'alal khairi kafa'ilih.",
+      "arti": "Orang yang menunjukkan kepada kebaikan, baginya pahala seperti orang yang melakukannya."
+    },
+    {
+      "no": 28,
+      "judul": "Kejujuran Membawa ke Surga",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "عَلَيْكُمْ بِالصِّدْقِ فَإِنَّ الصِّدْقَ يَهْدِي إِلَى الْبِرِّ وَإِنَّ الْبِرَّ يَهْدِي إِلَى الْجَنَّةِ",
+      "latin": "'Alaikum bish-shidqi fa innash-shidqa yahdi ilal birri wa innal birra yahdi ilal jannah.",
+      "arti": "Hendaklah kalian berlaku jujur, karena kejujuran mengantarkan kepada kebaikan, dan kebaikan mengantarkan ke surga."
+    },
+    {
+      "no": 29,
+      "judul": "Setiap Kebaikan adalah Sedekah",
+      "riwayat": "HR. Bukhari",
+      "arab": "كُلُّ مَعْرُوفٍ صَدَقَةٌ",
+      "latin": "Kullu ma'rufin shadaqah.",
+      "arti": "Setiap perbuatan baik adalah sedekah."
+    },
+    {
+      "no": 30,
+      "judul": "Menjaga Lisan dan Tangan",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ",
+      "latin": "Al-muslimu man salimal muslimuna min lisanihi wa yadih.",
+      "arti": "Seorang muslim adalah orang yang kaum muslimin lainnya selamat dari gangguan lisan dan tangannya."
+    },
+    {
+      "no": 31,
+      "judul": "Silaturahmi Melapangkan Rezeki",
+      "riwayat": "HR. Bukhari",
+      "arab": "مَنْ أَحَبَّ أَنْ يُبْسَطَ لَهُ فِي رِزْقِهِ وَيُنْسَأَ لَهُ فِي أَثَرِهِ فَلْيَصِلْ رَحِمَهُ",
+      "latin": "Man ahabba an yubsatha lahu fi rizqihi wa yunsa-a lahu fi atsarihi falyashil rahimah.",
+      "arti": "Barangsiapa ingin dilapangkan rezekinya dan dipanjangkan umurnya, hendaklah ia menyambung tali silaturahmi."
+    },
+    {
+      "no": 32,
+      "judul": "Makan dengan Tangan Kanan",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "يَا غُلاَمُ سَمِّ اللَّهَ وَكُلْ بِيَمِينِكَ وَكُلْ مِمَّا يَلِيكَ",
+      "latin": "Ya ghulam sammillaha wa kul biyaminika wa kul mimma yalik.",
+      "arti": "Wahai anakku, sebutlah nama Allah (bismillah), makanlah dengan tangan kananmu, dan makanlah dari yang terdekat denganmu."
+    },
+    {
+      "no": 33,
+      "judul": "Keutamaan Salam",
+      "riwayat": "HR. Muslim",
+      "arab": "أَفْشُوا السَّلاَمَ بَيْنَكُمْ",
+      "latin": "Afsyus-salama bainakum.",
+      "arti": "Sebarkanlah salam di antara kalian."
+    },
+    {
+      "no": 34,
+      "judul": "Doa untuk Orang Tua",
+      "riwayat": "HR. Muslim",
+      "arab": "إِذَا مَاتَ الإِنْسَانُ انْقَطَعَ عَمَلُهُ إِلاَّ مِنْ ثَلاَثٍ صَدَقَةٍ جَارِيَةٍ أَوْ عِلْمٍ يُنْتَفَعُ بِهِ أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ",
+      "latin": "Idza matal insanunqatha'a 'amaluhu illa min tsalatsin: shadaqatin jariyah, au 'ilmin yuntafa'u bih, au waladin shalihin yad'u lah.",
+      "arti": "Apabila manusia meninggal dunia, terputuslah amalnya kecuali tiga hal: sedekah jariyah, ilmu yang bermanfaat, atau anak shalih yang mendoakannya."
+    },
+    {
+      "no": 35,
+      "judul": "Menghormati Tetangga",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيُكْرِمْ جَارَهُ",
+      "latin": "Man kana yu'minu billahi wal yaumil akhir falyukrim jarah.",
+      "arti": "Barangsiapa beriman kepada Allah dan hari akhir, hendaklah ia memuliakan tetangganya."
+    },
+    {
+      "no": 36,
+      "judul": "Memuliakan Tamu",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الآخِرِ فَلْيُكْرِمْ ضَيْفَهُ",
+      "latin": "Man kana yu'minu billahi wal yaumil akhir falyukrim dhaifah.",
+      "arti": "Barangsiapa beriman kepada Allah dan hari akhir, hendaklah ia memuliakan tamunya."
+    },
+    {
+      "no": 37,
+      "judul": "Kasih Sayang di Bumi",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "ارْحَمُوا مَنْ فِي الأَرْضِ يَرْحَمْكُمْ مَنْ فِي السَّمَاءِ",
+      "latin": "Irhamu man fil ardhi yarhamkum man fis-sama'.",
+      "arti": "Sayangilah siapa saja yang ada di bumi, niscaya Dzat yang di langit akan menyayangi kalian."
+    },
+    {
+      "no": 38,
+      "judul": "Tawakal yang Benar",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "لَوْ أَنَّكُمْ تَوَكَّلُونَ عَلَى اللَّهِ حَقَّ تَوَكُّلِهِ لَرَزَقَكُمْ كَمَا يَرْزُقُ الطَّيْرَ",
+      "latin": "Lau annakum tawakkaltum 'alallahi haqqa tawakkulihi larazaqakum kama yarzuquth-thair.",
+      "arti": "Seandainya kalian bertawakal kepada Allah dengan sebenar-benar tawakal, niscaya Dia akan memberi rezeki kepada kalian sebagaimana Dia memberi rezeki kepada burung."
+    },
+    {
+      "no": 39,
+      "judul": "Malu Mendatangkan Kebaikan",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "الْحَيَاءُ لاَ يَأْتِي إِلاَّ بِخَيْرٍ",
+      "latin": "Al-haya'u la ya'ti illa bikhair.",
+      "arti": "Rasa malu tidak mendatangkan sesuatu kecuali kebaikan."
+    },
+    {
+      "no": 40,
+      "judul": "Keutamaan Shalat Berjamaah",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "صَلاَةُ الْجَمَاعَةِ تَفْضُلُ صَلاَةَ الْفَذِّ بِسَبْعٍ وَعِشْرِينَ دَرَجَةً",
+      "latin": "Shalatul jama'ati tafdhulu shalatil fadz-dzi bisab'in wa 'isyrina darajah.",
+      "arti": "Shalat berjamaah lebih utama daripada shalat sendirian sebanyak dua puluh tujuh derajat."
+    },
+    {
+      "no": 41,
+      "judul": "Dzikir yang Ringan di Lisan",
+      "riwayat": "HR. Bukhari & Muslim",
+      "arab": "كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ ثَقِيلَتَانِ فِي الْمِيزَانِ سُبْحَانَ اللَّهِ وَبِحَمْدِهِ سُبْحَانَ اللَّهِ الْعَظِيمِ",
+      "latin": "Kalimatani khafifatani 'alal lisan, tsaqilatani fil mizan: Subhanallahi wa bihamdihi, Subhanallahil 'azhim.",
+      "arti": "Dua kalimat yang ringan di lisan namun berat di timbangan: Subhanallahi wa bihamdihi, Subhanallahil 'azhim."
+    },
+    {
+      "no": 42,
+      "judul": "Berterima Kasih kepada Manusia",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "لاَ يَشْكُرُ اللَّهَ مَنْ لاَ يَشْكُرُ النَّاسَ",
+      "latin": "La yasykurullaha man la yasykurun-nas.",
+      "arti": "Tidak bersyukur kepada Allah orang yang tidak berterima kasih kepada manusia."
+    },
+    {
+      "no": 43,
+      "judul": "Kesabaran dan Kelapangan",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "وَاعْلَمْ أَنَّ النَّصْرَ مَعَ الصَّبْرِ وَأَنَّ الْفَرَجَ مَعَ الْكَرْبِ",
+      "latin": "Wa'lam annan-nashra ma'ash-shabri wa annal faraja ma'al karb.",
+      "arti": "Ketahuilah bahwa pertolongan itu bersama kesabaran, dan kelapangan itu bersama kesempitan."
+    },
+    {
+      "no": 44,
+      "judul": "Mengingat Allah",
+      "riwayat": "HR. Bukhari",
+      "arab": "مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لاَ يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ",
+      "latin": "Matsalul ladzi yadzkuru rabbahu walladzi la yadzkuru rabbahu matsalul hayyi wal mayyit.",
+      "arti": "Perumpamaan orang yang mengingat Tuhannya dengan orang yang tidak mengingat-Nya adalah seperti orang hidup dan orang mati."
+    },
+    {
+      "no": 45,
+      "judul": "Meninggalkan yang Meragukan",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "دَعْ مَا يَرِيبُكَ إِلَى مَا لاَ يَرِيبُكَ",
+      "latin": "Da' ma yaribuka ila ma la yaribuk.",
+      "arti": "Tinggalkan apa yang meragukanmu menuju apa yang tidak meragukanmu."
+    },
+    {
+      "no": 46,
+      "judul": "Meringankan Beban Orang Lain",
+      "riwayat": "HR. Muslim",
+      "arab": "وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ",
+      "latin": "Wallahu fi 'aunil 'abdi ma kanal 'abdu fi 'auni akhih.",
+      "arti": "Allah senantiasa menolong hamba-Nya selama hamba tersebut menolong saudaranya."
+    },
+    {
+      "no": 47,
+      "judul": "Keutamaan Membaca Basmalah",
+      "riwayat": "HR. Bukhari",
+      "arab": "كُلُّ أَمْرٍ ذِي بَالٍ لاَ يُبْدَأُ فِيهِ بِبِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ فَهُوَ أَبْتَرُ",
+      "latin": "Kullu amrin dzi balin la yubda'u fihi bibismillahir rahmanir rahim fahuwa abtar.",
+      "arti": "Setiap urusan penting yang tidak dimulai dengan Bismillahirrahmanirrahim maka terputus (berkahnya)."
+    },
+    {
+      "no": 48,
+      "judul": "Sifat Pemurah",
+      "riwayat": "HR. Tirmidzi",
+      "arab": "السَّخِيُّ قَرِيبٌ مِنَ اللَّهِ قَرِيبٌ مِنَ الْجَنَّةِ قَرِيبٌ مِنَ النَّاسِ",
+      "latin": "As-sakhiyyu qaribun minallahi qaribun minal jannati qaribun minan-nas.",
+      "arti": "Orang yang dermawan itu dekat dengan Allah, dekat dengan surga, dan dekat dengan manusia."
+    },
+    {
+      "no": 49,
+      "judul": "Menghindari Riba dan Haram",
+      "riwayat": "HR. Muslim",
+      "arab": "إِنَّ اللَّهَ طَيِّبٌ لاَ يَقْبَلُ إِلاَّ طَيِّبًا",
+      "latin": "Innallaha thayyibun la yaqbalu illa thayyiba.",
+      "arti": "Sesungguhnya Allah Maha Baik dan tidak menerima kecuali yang baik (halal)."
+    },
+    {
+      "no": 50,
+      "judul": "Menuntut Ilmu Jalan ke Surga",
+      "riwayat": "HR. Muslim",
+      "arab": "مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ",
+      "latin": "Man salaka thariqan yaltamisu fihi 'ilman sahhalallahu lahu bihi thariqan ilal jannah.",
+      "arti": "Barangsiapa menempuh suatu jalan untuk mencari ilmu, maka Allah akan mudahkan baginya jalan menuju surga."
+    }
+  ]
+}

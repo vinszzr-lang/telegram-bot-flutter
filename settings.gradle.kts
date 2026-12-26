@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "BotEditorFlutter"
-include ':app'
+rootProject.name = "MuslimApk"
+include(":app")
