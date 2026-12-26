@@ -2,6 +2,7 @@ package com.vinzz.boteditorflutter;
 
 import android.annotation.SuppressLint;
 import android.app.DownloadManager;
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -19,6 +20,8 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.util.ArrayList;
+
 public class MainActivity extends AppCompatActivity {
 
     private WebView webView;
@@ -29,9 +32,16 @@ public class MainActivity extends AppCompatActivity {
                 if (filePathCallback == null) return;
                 Uri[] results = null;
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    String dataString = result.getData().getDataString();
-                    if (dataString != null) {
-                        results = new Uri[]{Uri.parse(dataString)};
+                    Intent data = result.getData();
+                    ClipData clipData = data.getClipData();
+                    if (clipData != null && clipData.getItemCount() > 0) {
+                        ArrayList<Uri> list = new ArrayList<>();
+                        for (int i = 0; i < clipData.getItemCount(); i++) {
+                            list.add(clipData.getItemAt(i).getUri());
+                        }
+                        results = list.toArray(new Uri[0]);
+                    } else if (data.getData() != null) {
+                        results = new Uri[]{data.getData()};
                     }
                 }
                 filePathCallback.onReceiveValue(results);
@@ -75,7 +85,11 @@ public class MainActivity extends AppCompatActivity {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = callback;
                 try {
-                    fileChooserLauncher.launch(params.createIntent());
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    fileChooserLauncher.launch(Intent.createChooser(intent, "Pilih File Project / ZIP / APK"));
                 } catch (Exception e) {
                     filePathCallback = null;
                     Toast.makeText(MainActivity.this, "Tidak bisa membuka pemilih file", Toast.LENGTH_SHORT).show();
