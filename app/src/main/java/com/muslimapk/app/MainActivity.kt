@@ -137,6 +137,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvHijriArabic: TextView
     private lateinit var tvRamadan: TextView
     private lateinit var tvRamadanYear: TextView
+    private lateinit var tvRamadanDays: TextView
+    private lateinit var tvRamadanHours: TextView
+    private lateinit var tvRamadanMinutes: TextView
+    private lateinit var ramadanCountdownRow: LinearLayout
     private lateinit var tvGreeting: TextView
     private lateinit var tvHomePrayerCountdown: TextView
     private lateinit var tvNextPrayerName: TextView
@@ -156,7 +160,7 @@ class MainActivity : AppCompatActivity() {
     private val clockRunnable = object : Runnable {
         override fun run() {
             if (::tvClock.isInitialized) {
-                tvClock.text = SimpleDateFormat("HH:mm:ss", Locale("id", "ID")).format(Date())
+                tvClock.text = SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date())
                 updateCalendarLabels()
                 updateGreeting()
                 updateRamadanCountdown()
@@ -743,10 +747,10 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(2), dp(4), dp(2), dp(12))
         }
-        greeting.addView(makeRawLabel("السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ", 14f, 0xFFE5C77F.toInt(), true))
-        tvGreeting = makeLabel("Selamat Pagi 🌅", 25f, R.color.text_primary, true)
+        greeting.addView(makeRawLabel("ASSALAMU'ALAIKUM", 14f, 0xFFE5C77F.toInt(), true))
+        tvGreeting = makeLabel("Selamat beristirahat.", 25f, R.color.text_primary, true)
         greeting.addView(tvGreeting, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
-        greeting.addView(makeLabel("Semoga Allah memberkahi setiap langkah dan ibadahmu hari ini.", 13f, R.color.text_secondary),
+        greeting.addView(makeLabel("Semoga harimu penuh berkah.", 13f, R.color.text_secondary),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         content.addView(greeting)
 
@@ -760,15 +764,15 @@ class MainActivity : AppCompatActivity() {
             }
             setPadding(dp(15), dp(13), dp(15), dp(13))
         }
-        calendarCard.addView(makeLabel("KALENDER MASEHI & HIJRIAH", 10f, R.color.accent_text, true))
         val calendarRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         val gregorianBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(9), dp(8), dp(8)) }
         val gregorianLabel = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-        gregorianLabel.addView(ImageView(this).apply { setImageResource(R.drawable.ic_sun); imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this@MainActivity, R.color.accent_text)) }, LinearLayout.LayoutParams(dp(20), dp(20)))
-        gregorianLabel.addView(makeLabel("MASEHI", 13f, R.color.text_secondary, true), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) })
-        gregorianBlock.addView(gregorianLabel)
+        gregorianLabel.addView(makeRawLabel("▦", 18f, 0xFFD7B66B.toInt(), true))
         tvDate = makeLabel("", 15f, R.color.text_primary, true).apply { maxLines = 2 }
-        gregorianBlock.addView(tvDate, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        gregorianLabel.addView(tvDate, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(7) })
+        gregorianBlock.addView(gregorianLabel)
+        tvClock = makeLabel("23:16", 27f, R.color.accent_text, true)
+        gregorianBlock.addView(tvClock, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
         calendarRow.addView(gregorianBlock, LinearLayout.LayoutParams(0, -2, 1f))
         calendarRow.addView(View(this).apply { setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.border_color)) }, LinearLayout.LayoutParams(dp(1), dp(70)))
         val hijriBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.END; setPadding(dp(8), dp(9), dp(2), dp(8)) }
@@ -782,9 +786,97 @@ class MainActivity : AppCompatActivity() {
         hijriBlock.addView(tvHijriArabic, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
         calendarRow.addView(hijriBlock, LinearLayout.LayoutParams(0, -2, 1f))
         calendarCard.addView(calendarRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        calendarCard.addView(View(this).apply {
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.border_color))
+        }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(10); bottomMargin = dp(8) })
+        val nextPrayerRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        nextPrayerRow.addView(makeLabel("Jadwal Sholat Terdekat", 12f, R.color.text_secondary),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        val nextPrayerChip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply { setColor(0x334D806D); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0x556DA58D) }
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+        }
+        nextPrayerChip.addView(makeRawLabel("◷", 13f, 0xFFD7B66B.toInt(), true))
+        tvNextPrayerName = makeLabel("Subuh", 12f, R.color.text_primary, true)
+        nextPrayerChip.addView(tvNextPrayerName, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(5) })
+        tvHomePrayerCountdown = makeLabel("04:08", 12f, R.color.text_primary, true)
+        nextPrayerChip.addView(tvHomePrayerCountdown, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) })
+        nextPrayerRow.addView(nextPrayerChip)
+        calendarCard.addView(nextPrayerRow)
         content.addView(calendarCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(15) })
 
-        // Premium emerald hero with gold accents and a clear primary action.
+        // Wide Ramadan banner with the supplied artwork and a live day/hour/minute counter.
+        val ramadanBanner = FrameLayout(this).apply {
+            background = GradientDrawable().apply { setColor(0xFF0B3027.toInt()); cornerRadius = dp(20).toFloat() }
+            clipToOutline = true
+        }
+        val ramadanArt = ImageView(this).apply {
+            setImageResource(R.drawable.banner_ramadan)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            alpha = 0.96f
+        }
+        ramadanBanner.addView(ramadanArt, FrameLayout.LayoutParams(-1, dp(210)))
+        val ramadanShade = View(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0xEE062B22.toInt(), 0xB3062B22.toInt(), 0x16062B22.toInt()))
+        }
+        ramadanBanner.addView(ramadanShade, FrameLayout.LayoutParams(-1, dp(210)))
+        val ramadanCopy = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(14), dp(10), dp(14))
+        }
+        ramadanCopy.addView(makeRawLabel("MENUJU RAMADAN 1448 H ★", 11f, 0xFFFFE5A7.toInt(), true))
+        tvRamadanYear = makeRawLabel("Sambut dengan ilmu, doa,\ndan amal terbaik", 20f, 0xFFFFFFFF.toInt(), true)
+        ramadanCopy.addView(tvRamadanYear, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) })
+        // Three compact counter chips matching the supplied Ramadan reference.
+        fun counterChip(initial: String): TextView = makeRawLabel(initial, 15f, 0xFFFFFFFF.toInt(), true).apply {
+            gravity = android.view.Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(0x334E7669)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), 0x667EA895)
+            }
+            setPadding(dp(9), dp(3), dp(9), dp(3))
+            minWidth = dp(46)
+        }
+        fun counterUnit(label: String): TextView = makeLabel(label, 12f, R.color.text_secondary).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        ramadanCountdownRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        tvRamadanDays = counterChip("00")
+        tvRamadanHours = counterChip("00")
+        tvRamadanMinutes = counterChip("00")
+        ramadanCountdownRow.addView(tvRamadanDays)
+        ramadanCountdownRow.addView(counterUnit("Hari"), LinearLayout.LayoutParams(-2, dp(34)).apply { marginStart = dp(5); marginEnd = dp(9) })
+        ramadanCountdownRow.addView(tvRamadanHours)
+        ramadanCountdownRow.addView(counterUnit("Jam"), LinearLayout.LayoutParams(-2, dp(34)).apply { marginStart = dp(5); marginEnd = dp(9) })
+        ramadanCountdownRow.addView(tvRamadanMinutes)
+        ramadanCountdownRow.addView(counterUnit("Menit"), LinearLayout.LayoutParams(-2, dp(34)).apply { marginStart = dp(5) })
+        ramadanCopy.addView(ramadanCountdownRow, LinearLayout.LayoutParams(-1, dp(36)).apply { topMargin = dp(10) })
+        tvRamadan = makeRawLabel("رَمَضَانُ مُبَارَكٌ · Ramadan Mubarak", 13f, 0xFFFFE5A7.toInt(), true)
+        tvRamadan.visibility = View.GONE
+        ramadanCopy.addView(tvRamadan, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        val prepButton = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "Lihat Persiapan  ›"
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(0xFF17382D.toInt())
+            backgroundTintList = ColorStateList.valueOf(0xFFE5C477.toInt())
+            cornerRadius = dp(22)
+            minHeight = dp(38)
+            setPadding(dp(14), 0, dp(14), 0)
+            setOnClickListener { bottomNav.selectedItemId = R.id.nav_doa }
+        }
+        ramadanCopy.addView(prepButton, LinearLayout.LayoutParams(-2, dp(38)).apply { topMargin = dp(10) })
+        ramadanBanner.addView(ramadanCopy, FrameLayout.LayoutParams(dp(330), dp(210), android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL))
+        content.addView(ramadanBanner, LinearLayout.LayoutParams(-1, dp(210)).apply { topMargin = dp(16); bottomMargin = dp(10) })
+
+        // Daily worship card shown immediately after the Ramadan banner.
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(
@@ -798,8 +890,8 @@ class MainActivity : AppCompatActivity() {
         }
         val heroTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         val heroCopy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        heroCopy.addView(makeRawLabel("RUANG IBADAH HARIAN", 10f, 0xFFD8C18A.toInt(), true))
-        heroCopy.addView(makeRawLabel("Dekat dengan\nAl-Qur’an, setiap hari.", 23f, 0xFFF7F7F0.toInt(), true),
+        heroCopy.addView(makeRawLabel("Ruang Ibadah Harian", 12f, 0xFFD8C18A.toInt(), true))
+        heroCopy.addView(makeRawLabel("Dekat dengan Al-Qur’an, setiap hari.", 16f, 0xFFF7F7F0.toInt(), true),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) })
         heroCopy.addView(makeRawLabel("Luangkan waktu sejenak untuk membaca dan merenungi ayat-Nya.", 12f, 0xFFD0E2D9.toInt()),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
@@ -813,8 +905,8 @@ class MainActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER
             setTextColor(0xFFE0C58A.toInt())
             typeface = Typeface.DEFAULT
-        }, FrameLayout.LayoutParams(dp(82), dp(82), android.view.Gravity.CENTER))
-        heroTop.addView(emblem, LinearLayout.LayoutParams(dp(88), dp(88)).apply { marginStart = dp(6) })
+        }, FrameLayout.LayoutParams(dp(58), dp(58), android.view.Gravity.CENTER))
+        heroTop.addView(emblem, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginStart = dp(6) })
         hero.addView(heroTop)
         val heroBottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -822,69 +914,11 @@ class MainActivity : AppCompatActivity() {
             background = GradientDrawable().apply { setColor(0x22FFFFFF); cornerRadius = dp(14).toFloat(); setStroke(dp(1), 0x335FD0A1) }
             setPadding(dp(13), dp(10), dp(13), dp(10))
         }
-        heroBottom.addView(makeRawLabel("Buka Al-Qur’an", 13f, 0xFFF7F7F0.toInt(), true), LinearLayout.LayoutParams(0, -2, 1f))
-        heroBottom.addView(makeRawLabel("MULAI  ›", 11f, 0xFFE0C58A.toInt(), true))
+        heroBottom.addView(makeRawLabel("Mulai Membaca", 13f, 0xFFF7F7F0.toInt(), true), LinearLayout.LayoutParams(0, -2, 1f))
+        heroBottom.addView(makeRawLabel("›", 11f, 0xFFE0C58A.toInt(), true))
         hero.addView(heroBottom, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
-        // Wide Ramadan banner with the supplied artwork and a live day/hour/minute counter.
-        val ramadanBanner = FrameLayout(this).apply {
-            background = GradientDrawable().apply { setColor(0xFF0B3027.toInt()); cornerRadius = dp(20).toFloat() }
-            clipToOutline = true
-        }
-        val ramadanArt = ImageView(this).apply {
-            setImageResource(R.drawable.banner_ramadan)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            alpha = 0.96f
-        }
-        ramadanBanner.addView(ramadanArt, FrameLayout.LayoutParams(-1, dp(196)))
-        val ramadanShade = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0xEE062B22.toInt(), 0xB3062B22.toInt(), 0x16062B22.toInt()))
-        }
-        ramadanBanner.addView(ramadanShade, FrameLayout.LayoutParams(-1, dp(196)))
-        val ramadanCopy = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(14), dp(10), dp(14))
-        }
-        ramadanCopy.addView(makeRawLabel("هِلَالُ رَمَضَان  ·  MENUJU RAMADAN", 11f, 0xFFFFE5A7.toInt(), true))
-        tvRamadanYear = makeRawLabel("1448 H", 22f, 0xFFFFFFFF.toInt(), true)
-        ramadanCopy.addView(tvRamadanYear, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
-        ramadanCopy.addView(makeRawLabel("Sambut Ramadan dengan ilmu, doa, dan amal terbaik.", 12f, 0xFFF0E9D7.toInt()),
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
-        tvRamadan = makeRawLabel("Menghitung…", 14f, 0xFFFFE5A7.toInt(), true)
-        ramadanCopy.addView(tvRamadan, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-        val prepButton = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = "Lihat Persiapan  ›"
-            textSize = 12f
-            isAllCaps = false
-            setTextColor(0xFF17382D.toInt())
-            backgroundTintList = ColorStateList.valueOf(0xFFE5C477.toInt())
-            cornerRadius = dp(22)
-            minHeight = dp(38)
-            setPadding(dp(14), 0, dp(14), 0)
-            setOnClickListener { bottomNav.selectedItemId = R.id.nav_doa }
-        }
-        ramadanCopy.addView(prepButton, LinearLayout.LayoutParams(-2, dp(38)).apply { topMargin = dp(10) })
-        ramadanBanner.addView(ramadanCopy, FrameLayout.LayoutParams(dp(250), dp(196), android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL))
-        content.addView(ramadanBanner, LinearLayout.LayoutParams(-1, dp(196)).apply { topMargin = dp(16); bottomMargin = dp(10) })
         // Keep the existing Qur'an feature card unchanged, immediately below the Ramadan banner.
         content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
-
-        // Live time card + Ramadan estimate.
-        val timeCard = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            background = cardBackground()
-            setPadding(dp(16), dp(13), dp(16), dp(13))
-        }
-        val timeCopy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        timeCopy.addView(makeLabel("WAKTU SEKARANG", 10f, R.color.text_secondary, true))
-        tvClock = makeLabel("00:00", 27f, R.color.accent_text, true)
-        timeCopy.addView(tvClock, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
-        timeCard.addView(timeCopy, LinearLayout.LayoutParams(0, -2, 1f))
-        timeCard.addView(makeLabel("Waktu lokal perangkat", 10f, R.color.text_secondary),
-            LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) })
-        content.addView(timeCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) })
 
         content.addView(makeLabel("Jelajahi fitur", 18f, R.color.text_primary, true),
             LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
@@ -1119,10 +1153,10 @@ class MainActivity : AppCompatActivity() {
         if (!::tvGreeting.isInitialized) return
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val greeting = when (hour) {
-            in 0..9 -> "Selamat Pagi 🌅"
-            in 10..14 -> "Selamat Siang ☀️"
-            in 15..17 -> "Selamat Sore 🌇"
-            else -> "Selamat Malam 🌙"
+            in 0..9 -> "Selamat beristirahat."
+            in 10..14 -> "Selamat beraktivitas."
+            in 15..17 -> "Selamat sore."
+            else -> "Selamat beristirahat."
         }
         if (tvGreeting.text.toString() != greeting) tvGreeting.text = greeting
     }
@@ -1142,7 +1176,7 @@ class MainActivity : AppCompatActivity() {
         val calendarKey = "$dayKey:$afterMaghrib"
         if (calendarKey == lastCalendarUpdateKey) return
         lastCalendarUpdateKey = calendarKey
-        tvDate.text = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("id", "ID")).format(now)
+        tvDate.text = SimpleDateFormat("EEEE, dd MMM yyyy", Locale("id", "ID")).format(now)
 
         // Use one ICU Islamic calendar implementation for both the displayed Hijri
         // date and the Ramadan estimate. Normalize all fields to local midnight so
@@ -1196,9 +1230,17 @@ class MainActivity : AppCompatActivity() {
         val totalMinutes = remaining / 60_000L
         val hours = (totalMinutes / 60L) % 24L
         val minutes = totalMinutes % 60L
-        tvRamadanYear.text = "${nextRamadan.get(Calendar.YEAR)} H"
-        tvRamadan.text = if (remaining == 0L) "رَمَضَانُ مُبَارَكٌ · Ramadan Mubarak" else
-            "$days hari  ·  ${hours} jam  ·  ${minutes} menit lagi"
+        if (remaining == 0L) {
+            ramadanCountdownRow.visibility = View.GONE
+            tvRamadan.visibility = View.VISIBLE
+            tvRamadan.text = "رَمَضَانُ مُبَارَكٌ · Ramadan Mubarak"
+        } else {
+            ramadanCountdownRow.visibility = View.VISIBLE
+            tvRamadan.visibility = View.GONE
+            tvRamadanDays.text = days.toString().padStart(2, '0')
+            tvRamadanHours.text = String.format(Locale.ROOT, "%02d", hours)
+            tvRamadanMinutes.text = String.format(Locale.ROOT, "%02d", minutes)
+        }
     }
 
     private fun showCitySetupDialog() {
@@ -1328,29 +1370,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun requestExactAlarmAccessIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val manager = getSystemService(ALARM_SERVICE) as AlarmManager
-        if (manager.canScheduleExactAlarms() || !prefs.getBoolean("prayer_city_configured", false)) return
-        if (prefs.getBoolean("exact_alarm_prompted", false)) return
-        prefs.edit().putBoolean("exact_alarm_prompted", true).apply()
-        AlertDialog.Builder(this)
-            .setTitle("Aktifkan pengingat tepat waktu")
-            .setMessage("Agar notifikasi 10 menit sebelum dan saat masuk waktu salat tidak tertunda oleh mode hemat baterai, izinkan MuslimApk menjadwalkan alarm presisi di pengaturan Android.")
-            .setPositiveButton("Buka pengaturan") { _, _ ->
-                try {
-                    startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                        .setData(android.net.Uri.parse("package:$packageName")))
-                } catch (_: Exception) { }
-            }
-            .setNegativeButton("Nanti", null)
-            .show()
-    }
-
     override fun onResume() {
         super.onResume()
         if (::prefs.isInitialized && prefs.getBoolean("prayer_city_configured", false)) {
-            requestExactAlarmAccessIfNeeded()
             PrayerAlarmScheduler.schedule(this)
         }
     }
@@ -1422,11 +1444,7 @@ class MainActivity : AppCompatActivity() {
         val next = upcoming.firstOrNull { it.second.timeInMillis > now.timeInMillis }
             ?: upcoming.first().let { pair -> pair.first to (pair.second.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) } }
         if (::tvNextPrayerName.isInitialized) tvNextPrayerName.text = next.first
-        val remaining = (next.second.timeInMillis - now.timeInMillis).coerceAtLeast(0L) / 1000L
-        val hours = remaining / 3600L
-        val minutes = (remaining % 3600L) / 60L
-        val seconds = remaining % 60L
-        tvHomePrayerCountdown.text = String.format(Locale.ROOT, "%02d:%02d:%02d", hours, minutes, seconds)
+        tvHomePrayerCountdown.text = SimpleDateFormat("HH:mm", Locale.ROOT).format(next.second.time)
     }
 
     // Refresh only two minutes after an actual prayer-time entry, not whenever
