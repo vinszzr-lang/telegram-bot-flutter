@@ -31,8 +31,3 @@ v16.4.3: bundled surah index, reading position, calendar icons and Ramadan/Quran
 - Ramadan banner is placed above the unchanged Qur’an feature card and includes a live countdown and “Lihat Persiapan” shortcut.
 - “Lihat Persiapan” opens the renamed “Doa & Niat” tab; Ramadan-specific niat and duas are listed first.
 - Prayer reminders use a normal, silent notification channel (no notification sound or vibration). Android still uses an internal time scheduler to deliver reminders in the background; this is not an audible alarm.
-\n## v17.1.2\n- Beranda disusun ulang mengikuti referensi MuslimApk: salam, kalender Masehi/Hijriah dan jam, jadwal sholat terdekat, banner Ramadan, ruang ibadah harian, dan fitur.\n- Menghapus permintaan izin khusus alarm presisi; izin notifikasi tetap diminta.\n
-## v17.1.3
-- Mempertahankan seluruh resource visual dari arsip v17.1.1, termasuk artwork Ramadan PNG/WebP, ikon launcher, dan drawable vector.
-- Menyesuaikan banner Ramadan dengan tiga chip hitung mundur Hari/Jam/Menit seperti referensi.
-- Tidak menambahkan izin exact alarm; pengingat memakai alarm non-presisi dan izin notifikasi Android.
