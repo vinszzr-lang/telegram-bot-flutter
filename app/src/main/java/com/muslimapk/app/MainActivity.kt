@@ -745,7 +745,10 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(2), dp(4), dp(2), dp(12))
         }
-        greeting.addView(makeRawLabel("السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ", 14f, 0xFFE5C77F.toInt(), true))
+        greeting.addView(makeRawLabel("السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ", 18f, 0xFFE5C77F.toInt(), true).apply {
+            gravity = android.view.Gravity.END
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+        })
         tvGreeting = makeLabel("Selamat Pagi 🌅", 25f, R.color.text_primary, true)
         greeting.addView(tvGreeting, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
         greeting.addView(makeLabel("Semoga Allah memberkahi setiap langkah dan ibadahmu hari ini.", 13f, R.color.text_secondary),
@@ -846,12 +849,12 @@ class MainActivity : AppCompatActivity() {
         val ramadanCopy = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(14), dp(10), dp(14))
+            setPadding(dp(18), dp(14), dp(12), dp(14))
         }
-        ramadanCopy.addView(makeRawLabel("هِلَالُ رَمَضَان  ·  MENUJU RAMADAN", 14f, 0xFFFFE5A7.toInt(), true))
+        ramadanCopy.addView(makeRawLabel("هِلَالُ رَمَضَان  ·  MENUJU RAMADAN", 15f, 0xFFFFE5A7.toInt(), true))
         tvRamadanYear = makeRawLabel("1448 H", 22f, 0xFFFFFFFF.toInt(), true)
         ramadanCopy.addView(tvRamadanYear, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
-        ramadanCopy.addView(makeRawLabel("Sambut Ramadan dengan ilmu, doa, dan amal terbaik.", 10f, 0xFFF0E9D7.toInt()),
+        ramadanCopy.addView(makeRawLabel("Sambut Ramadan dengan ilmu, doa, dan amal terbaik.", 12f, 0xFFF0E9D7.toInt()),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
         tvRamadan = makeRawLabel("Menghitung…", 14f, 0xFFFFE5A7.toInt(), true)
         ramadanCopy.addView(tvRamadan, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
@@ -867,7 +870,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { bottomNav.selectedItemId = R.id.nav_doa }
         }
         ramadanCopy.addView(prepButton, LinearLayout.LayoutParams(-2, dp(38)).apply { topMargin = dp(10) })
-        ramadanBanner.addView(ramadanCopy, FrameLayout.LayoutParams(dp(250), dp(196), android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL))
+        ramadanBanner.addView(ramadanCopy, FrameLayout.LayoutParams(dp(260), dp(196), android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL))
         content.addView(ramadanBanner, LinearLayout.LayoutParams(-1, dp(196)).apply { topMargin = dp(16); bottomMargin = dp(10) })
         // Keep the existing Qur'an feature card unchanged, immediately below the Ramadan banner.
         content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
