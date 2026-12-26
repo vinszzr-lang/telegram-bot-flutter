@@ -36,7 +36,6 @@
       margin: 0 auto;
     }
 
-    /* Sticky Topbar Config */
     .topbar {
       background: var(--surface);
       backdrop-filter: blur(14px);
@@ -59,11 +58,7 @@
       margin-bottom: 10px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
+    .brand { display: flex; align-items: center; gap: 9px; }
 
     .brand-dot {
       width: 11px;
@@ -91,8 +86,6 @@
     @media (min-width: 640px) {
       .cfg-grid { grid-template-columns: 1.4fr 1fr 1fr 0.7fr; }
     }
-
-    .full-span { grid-column: 1 / -1; }
 
     label {
       display: block;
@@ -129,7 +122,6 @@
       align-items: center;
     }
 
-    /* Card */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -160,7 +152,6 @@
       .wf-row { grid-template-columns: 1fr 1fr; }
     }
 
-    /* Buttons */
     button {
       border: none;
       border-radius: 10px;
@@ -187,10 +178,7 @@
       color: #e2e8f0;
       border: 1px solid var(--border);
     }
-    .btn-success {
-      background: var(--success);
-      color: #052e16;
-    }
+    .btn-success { background: var(--success); color: #052e16; }
     .btn-danger {
       background: rgba(239, 68, 68, 0.18);
       color: #fca5a5;
@@ -198,14 +186,8 @@
     }
     .btn-sm { padding: 6px 10px; font-size: 0.75rem; border-radius: 8px; }
 
-    .row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 
-    /* Badges */
     .badge {
       display: inline-flex;
       align-items: center;
@@ -232,7 +214,6 @@
       50% { opacity: 0.65; }
     }
 
-    /* Sessions */
     .session-item {
       background: var(--surface-3);
       border: 1px solid var(--border);
@@ -248,11 +229,7 @@
       flex-wrap: wrap;
       margin-bottom: 6px;
     }
-    .session-title {
-      font-weight: 700;
-      font-size: 0.88rem;
-      color: #f1f5f9;
-    }
+    .session-title { font-weight: 700; font-size: 0.88rem; color: #f1f5f9; }
     .timer {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 1.05rem;
@@ -263,12 +240,7 @@
       border-radius: 8px;
       border: 1px solid rgba(56, 189, 248, 0.25);
     }
-    .session-meta {
-      font-size: 0.75rem;
-      color: var(--muted);
-      word-break: break-word;
-      margin-bottom: 6px;
-    }
+    .session-meta { font-size: 0.75rem; color: var(--muted); word-break: break-word; margin-bottom: 6px; }
 
     .log-box {
       background: #020617;
@@ -291,7 +263,6 @@
 </head>
 <body>
 
-  <!-- Top Config Bar -->
   <div class="topbar">
     <div class="topbar-head">
       <div class="brand">
@@ -327,7 +298,6 @@
     </div>
   </div>
 
-  <!-- Build Controller -->
   <div class="card">
     <div class="card-title">
       <span>Kontrol Build & Workflow</span>
@@ -357,11 +327,10 @@
       <button id="btnMonitorLatest" class="btn-secondary">Pantau Build Terbaru</button>
     </div>
     <div class="hint">
-      Tombol <b>Pantau Build Terbaru</b> hanya menampilkan build terbaru jika belum ada di daftar session (anti duplikat).
+      Setiap trigger build baru hanya memantau run yang <b>baru muncul</b> (tidak akan mengambil ulang build lama).
     </div>
   </div>
 
-  <!-- Active Sessions -->
   <div class="card">
     <div class="card-title">
       <span>Build Sessions & Timer</span>
@@ -372,13 +341,12 @@
     </div>
   </div>
 
-  <!-- Logs -->
   <div class="card">
     <div class="card-title">
       <span>Console Log</span>
       <button id="btnClearLog" class="btn-secondary btn-sm">Clear Log</button>
     </div>
-    <div id="logBox" class="log-box">[System] Bot Editor Flutter Native siap digunakan.</div>
+    <div id="logBox" class="log-box">[System] Bot Editor Flutter v2 siap digunakan.</div>
   </div>
 
   <script>
@@ -486,14 +454,11 @@
 
     async function detectWorkflowFile() {
       const cfg = getConfig();
-      if (cfg.wfMode === "custom") {
-        return cfg.wfCustom || "build.yml";
-      }
+      if (cfg.wfMode === "custom") return cfg.wfCustom || "build.yml";
       try {
         const data = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/actions/workflows`);
         const wfs = data.workflows || [];
         if (wfs.length) {
-          // Prioritaskan build.yml kalau ada
           const preferred = wfs.find((w) => (w.path || "").toLowerCase().endsWith("build.yml")) || wfs[0];
           const fname = (preferred.path || "build.yml").split("/").pop();
           el("wfAutoDisplay").value = fname;
@@ -551,7 +516,7 @@
             </div>
             <div class="session-meta">
               Repo: <code>${s.owner}/${s.repo}</code> • Branch: <code>${s.branch}</code>
-              ${s.runId ? ` • Run #${s.runId}` : " • Menunggu Run ID..."}
+              ${s.runId ? ` • Run #${s.runId}` : " • Menunggu run baru..."}
             </div>
             <div class="row">
               ${s.htmlUrl ? `<a href="${s.htmlUrl}" target="_blank" style="text-decoration:none;"><button type="button" class="btn-secondary btn-sm">Buka GitHub</button></a>` : ""}
@@ -564,7 +529,6 @@
         .join("");
     }
 
-    // Timer terus jalan sampai status benar-benar completed (berhasil / gagal)
     function startTimer(sessionId) {
       if (activeTimers.has(sessionId)) return;
       const tick = () => {
@@ -575,9 +539,7 @@
           return;
         }
         const node = el(`timer-${sessionId}`);
-        if (node) {
-          node.textContent = formatDuration(Date.now() - s.startedAt);
-        }
+        if (node) node.textContent = formatDuration(Date.now() - s.startedAt);
       };
       const t = setInterval(tick, 1000);
       activeTimers.set(sessionId, t);
@@ -638,22 +600,26 @@
         if (s.runId) {
           run = await ghFetch(`/repos/${s.owner}/${s.repo}/actions/runs/${s.runId}`);
         } else {
+          // Hanya ambil run yang belum pernah dipakai session lain dan dibuat setelah trigger
+          const knownIds = new Set(sessions.map((x) => x.runId).filter(Boolean));
+          if (Array.isArray(s.ignoreRunIds)) {
+            s.ignoreRunIds.forEach((id) => knownIds.add(id));
+          }
           const runsData = await ghFetch(
-            `/repos/${s.owner}/${s.repo}/actions/runs?branch=${encodeURIComponent(s.branch)}&per_page=3`
+            `/repos/${s.owner}/${s.repo}/actions/runs?branch=${encodeURIComponent(s.branch)}&per_page=10`
           );
           const list = runsData.workflow_runs || [];
-          if (list.length) {
-            // Pastikan tidak nyangkut ke run lama jika dipicu baru
-            const newer = list.find((r) => new Date(r.created_at).getTime() >= s.startedAt - 15000);
-            run = newer || list[0];
-            s.runId = run.id;
-            s.htmlUrl = run.html_url;
+          const freshRun = list.find((r) => {
+            if (knownIds.has(r.id)) return false;
+            return new Date(r.created_at).getTime() >= s.startedAt - 20000;
+          });
+          if (!freshRun) {
+            log(`[${s.id}] Menunggu run baru muncul di GitHub...`);
+            return;
           }
-        }
-
-        if (!run) {
-          log(`[${s.id}] Menunggu GitHub memulai workflow...`);
-          return;
+          run = freshRun;
+          s.runId = run.id;
+          s.htmlUrl = run.html_url;
         }
 
         s.status = run.status;
@@ -717,7 +683,7 @@
       log(`Session ${sessionId} dihapus.`);
     };
 
-    function createSession(title, runData = null) {
+    function createSession(title, runData = null, ignoreRunIds = []) {
       const cfg = getConfig();
       const id = "S-" + Math.random().toString(36).slice(2, 8).toUpperCase();
       const session = {
@@ -727,6 +693,7 @@
         repo: cfg.repo,
         branch: cfg.branch,
         runId: runData ? runData.id : null,
+        ignoreRunIds,
         htmlUrl: runData ? runData.html_url : "",
         status: runData ? runData.status : "queued",
         conclusion: runData ? runData.conclusion : null,
@@ -738,13 +705,10 @@
       sessions.unshift(session);
       saveSessions(sessions);
       renderSessions();
-      if (session.status !== "completed") {
-        startPolling(id);
-      }
+      if (session.status !== "completed") startPolling(id);
       return session;
     }
 
-    // Event Listeners
     el("wfMode").addEventListener("change", () => {
       updateWfModeUI();
       saveConfig();
@@ -780,20 +744,28 @@
       }
       const wfFile = await detectWorkflowFile();
       try {
+        // Rekam run ID yang sudah ada sebelum trigger agar tidak salah ambil run lama
+        let prevIds = [];
+        try {
+          const prev = await ghFetch(
+            `/repos/${cfg.owner}/${cfg.repo}/actions/runs?branch=${encodeURIComponent(cfg.branch)}&per_page=10`
+          );
+          prevIds = (prev.workflow_runs || []).map((r) => r.id);
+        } catch {}
+
         log(`Memicu workflow "${wfFile}" di branch ${cfg.branch}...`);
         await ghFetch(
           `/repos/${cfg.owner}/${cfg.repo}/actions/workflows/${encodeURIComponent(wfFile)}/dispatches`,
           { method: "POST", body: JSON.stringify({ ref: cfg.branch }) }
         );
-        log(`Workflow "${wfFile}" dipicu! Timer berjalan...`);
-        createSession(`Build (${wfFile})`);
+        log(`Workflow "${wfFile}" dipicu! Menunggu run baru...`);
+        createSession(`Build (${wfFile})`, null, prevIds);
       } catch (err) {
         log(`Gagal trigger workflow: ${err.message}`);
         alert(`Gagal trigger workflow: ${err.message}`);
       }
     });
 
-    // Anti duplikat: hanya tampilkan build terbaru jika runId-nya belum ada di daftar session
     el("btnMonitorLatest").addEventListener("click", async () => {
       saveConfig();
       const cfg = getConfig();
@@ -803,13 +775,10 @@
       try {
         const data = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/actions/runs?per_page=1`);
         const run = data.workflow_runs && data.workflow_runs[0];
-        if (!run) {
-          log("Belum ada workflow run di repository ini.");
-          return;
-        }
+        if (!run) return log("Belum ada workflow run di repository ini.");
         const existing = loadSessions().find((s) => s.runId === run.id);
         if (existing) {
-          log(`Build terbaru (#${run.id}) sudah ada di daftar session — tidak ditambahkan ulang.`);
+          log(`Build terbaru (#${run.id}) sudah ada di daftar session.`);
           if (existing.status !== "completed") {
             startPolling(existing.id);
             checkSessionNow(existing.id);
@@ -834,7 +803,6 @@
       el("logBox").textContent = "[System] Log dibersihkan.";
     });
 
-    // Init
     loadConfig();
     renderSessions();
     loadSessions().forEach((s) => {
