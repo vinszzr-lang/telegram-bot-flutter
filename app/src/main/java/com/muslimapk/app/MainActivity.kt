@@ -37,6 +37,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import kotlin.math.abs
+import kotlin.math.pow
 import androidx.core.content.ContextCompat
 import androidx.core.app.ActivityCompat
 import android.view.MotionEvent
@@ -1130,12 +1131,12 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(10), dp(12), dp(10), dp(10))
             }
             val icon = FrameLayout(this).apply {
-                background = GradientDrawable().apply { setColor(ContextCompat.getColor(this@MainActivity, R.color.accent_soft)); cornerRadius = dp(13).toFloat() }
-                addView(TextView(this@MainActivity).apply { text = symbol; textSize = 27f; gravity = android.view.Gravity.CENTER; setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_text)) }, FrameLayout.LayoutParams(dp(58), dp(58), android.view.Gravity.CENTER))
+                background = GradientDrawable().apply { setColor(ContextCompat.getColor(this@MainActivity, R.color.accent_soft)); cornerRadius = dp(9).toFloat() }
+                addView(TextView(this@MainActivity).apply { text = symbol; textSize = 20f; gravity = android.view.Gravity.CENTER; setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_text)) }, FrameLayout.LayoutParams(dp(38), dp(38), android.view.Gravity.CENTER))
             }
-            tile.addView(icon, LinearLayout.LayoutParams(dp(58), dp(58)))
-            tile.addView(makeLabel(name, 13f, R.color.text_primary, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-            tiles.addView(tile, LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginEnd = dp(8) })
+            tile.addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)))
+            tile.addView(makeLabel(name, 12f, R.color.text_primary, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+            tiles.addView(tile, LinearLayout.LayoutParams(0, dp(82), 1f).apply { marginEnd = dp(8) })
         }
         addTile("▦", "Kalender") { showCalendarPage() }
         addTile("＋", "Kalkulator") { showCalculatorPage() }
@@ -1152,6 +1153,16 @@ class MainActivity : AppCompatActivity() {
     private val hijriMonthNames = arrayOf("Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir", "Rajab", "Syaban", "Ramadhan", "Syawal", "Dzulqa'dah", "Dzulhijjah")
 
     private fun showCalendarPage() {
+        try {
+            renderCalendarPage()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Kalender gagal dibuka. Silakan coba lagi.", Toast.LENGTH_LONG).show()
+            kitabDashboard.removeAllViews()
+            kitabDashboard.addView(createKitabDashboard())
+        }
+    }
+
+    private fun renderCalendarPage() {
         kitabDashboard.removeAllViews(); kitabDashboard.setPadding(dp(14), dp(10), dp(14), dp(20))
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         val back = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
@@ -1169,10 +1180,10 @@ class MainActivity : AppCompatActivity() {
         }
         val prev = monthButton("‹") { calendarMonth.add(Calendar.MONTH, -1); showCalendarPage() }
         val next = monthButton("›") { calendarMonth.add(Calendar.MONTH, 1); showCalendarPage() }
-        val hcal = IslamicCalendar().apply { timeInMillis = calendarMonth.timeInMillis }
+        val hcal = runCatching { IslamicCalendar().apply { timeInMillis = calendarMonth.timeInMillis } }.getOrNull()
         val monthTitle = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER }
         monthTitle.addView(makeLabel(SimpleDateFormat("MMMM yyyy", Locale("id", "ID")).format(calendarMonth.time), 20f, R.color.text_primary, true).apply { gravity = android.view.Gravity.CENTER })
-        monthTitle.addView(makeLabel("${hijriMonthNames[hcal.get(Calendar.MONTH).coerceIn(0,11)]} ${hcal.get(Calendar.YEAR)} H", 13f, R.color.accent_text, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(3) })
+        monthTitle.addView(makeLabel(hcal?.let { "${hijriMonthNames[it.get(Calendar.MONTH).coerceIn(0,11)]} ${it.get(Calendar.YEAR)} H" } ?: "Kalender Hijriah", 13f, R.color.accent_text, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(3) })
         head.addView(prev, LinearLayout.LayoutParams(dp(48), dp(48)))
         head.addView(monthTitle, LinearLayout.LayoutParams(0,-2,1f))
         head.addView(next, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -1198,7 +1209,7 @@ class MainActivity : AppCompatActivity() {
                 val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding(dp(1), dp(5), dp(1), dp(5)) }
                 if (day in 1..maxDay) {
                     val date = (calendarMonth.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day); set(Calendar.HOUR_OF_DAY,12) }
-                    val hijri = IslamicCalendar().apply { timeInMillis = date.timeInMillis }
+                    val hijri = runCatching { IslamicCalendar().apply { timeInMillis = date.timeInMillis } }.getOrNull()
                     val key = String.format(Locale.ROOT, "%04d-%02d-%02d", date.get(Calendar.YEAR), date.get(Calendar.MONTH)+1, day)
                     val isToday = date.get(Calendar.YEAR)==today.get(Calendar.YEAR) && date.get(Calendar.DAY_OF_YEAR)==today.get(Calendar.DAY_OF_YEAR)
                     val isHoliday = holidayNames.containsKey(key)
@@ -1209,7 +1220,7 @@ class MainActivity : AppCompatActivity() {
                     val color = when { isToday -> 0xFFE0B84F.toInt(); isHoliday -> 0xFFE36B70.toInt(); c==4 -> 0xFF45A979.toInt(); else -> ContextCompat.getColor(this@MainActivity,R.color.text_primary) }
                     cell.addView(makeRawLabel(day.toString(), 19f, color, true).apply { gravity=android.view.Gravity.CENTER })
                     cell.addView(makeRawLabel(market, 9f, if(c==4) 0xFF45A979.toInt() else ContextCompat.getColor(this@MainActivity,R.color.text_secondary), true).apply { gravity=android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(2) })
-                    cell.addView(makeRawLabel("${hijri.get(Calendar.DAY_OF_MONTH)} ${hijriMonthNames[hijri.get(Calendar.MONTH).coerceIn(0,11)].take(3)}", 8f, ContextCompat.getColor(this@MainActivity,R.color.text_secondary)).apply { gravity=android.view.Gravity.CENTER; maxLines=1 }, LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(2) })
+                    cell.addView(makeRawLabel(hijri?.let { "${it.get(Calendar.DAY_OF_MONTH)} ${hijriMonthNames[it.get(Calendar.MONTH).coerceIn(0,11)].take(3)}" } ?: "", 8f, ContextCompat.getColor(this@MainActivity,R.color.text_secondary)).apply { gravity=android.view.Gravity.CENTER; maxLines=1 }, LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(2) })
                 }
                 row.addView(cell, LinearLayout.LayoutParams(0, dp(88), 1f).apply { setMargins(dp(1),dp(2),dp(1),dp(2)) })
             }
@@ -1234,33 +1245,204 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var calculatorMode = 0
+    private var calculatorExpression = ""
+    private var calculatorDegrees = true
+
     private fun showCalculatorPage() {
-        kitabDashboard.removeAllViews(); kitabDashboard.setPadding(dp(16),dp(10),dp(16),dp(20))
-        val top=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
-        top.addView(MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply{text="‹";textSize=23f;isAllCaps=false;minWidth=dp(48);setOnClickListener{kitabDashboard.removeAllViews();kitabDashboard.addView(createKitabDashboard())}},LinearLayout.LayoutParams(dp(48),dp(46)))
-        top.addView(makeLabel("Kalkulator",20f,R.color.text_primary,true),LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(10)})
-        kitabDashboard.addView(top,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(12)})
-        val card=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=cardBackground();setPadding(dp(14),dp(14),dp(14),dp(14))}
-        val display=EditText(this).apply{hint="0";textSize=27f;gravity=android.view.Gravity.END;isSingleLine=true;inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED;setTextColor(ContextCompat.getColor(this@MainActivity,R.color.text_primary));setPadding(dp(8),dp(14),dp(8),dp(14))}
-        card.addView(display,LinearLayout.LayoutParams(-1,dp(72)))
-        val keys=listOf("C","( ",")","÷","7","8","9","×","4","5","6","−","1","2","3","+","⌫","0",".","=")
-        keys.chunked(4).forEach { group -> val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL};group.forEach{key->row.addView(MaterialButton(this@MainActivity).apply{text=key.trim();isAllCaps=false;textSize=18f;setOnClickListener{when(key){"C"->display.setText("");"⌫"->{val t=display.text.toString();if(t.isNotEmpty())display.setText(t.dropLast(1))};"="->{try{display.setText(evaluateBasic(display.text.toString()).toString())}catch(_:Exception){Toast.makeText(this@MainActivity,"Periksa kembali perhitungannya",Toast.LENGTH_SHORT).show()}};else->display.append(when(key){"×"->"*";"÷"->"/";"−"->"-";else->key.trim()})}}},LinearLayout.LayoutParams(0,dp(58),1f).apply{setMargins(dp(3),dp(3),dp(3),dp(3))})};card.addView(row)}
-        kitabDashboard.addView(card,LinearLayout.LayoutParams(-1,-2))
-        kitabDashboard.addView(makeLabel("Konversi mata uang",18f,R.color.text_primary,true),LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(18);bottomMargin=dp(8)})
-        val currencyCard=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=cardBackground();setPadding(dp(14),dp(14),dp(14),dp(14))}
-        val amount=EditText(this).apply{hint="Jumlah";inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL;setText("1")}
-        val from=EditText(this).apply{setText("USD");hint="Dari (contoh USD)";filters=arrayOf(android.text.InputFilter.LengthFilter(3));gravity=android.view.Gravity.CENTER}
-        val to=EditText(this).apply{setText("IDR");hint="Ke (contoh IDR)";filters=arrayOf(android.text.InputFilter.LengthFilter(3));gravity=android.view.Gravity.CENTER}
-        val currencyRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;addView(from,LinearLayout.LayoutParams(0,dp(54),1f));addView(makeLabel("→",18f,R.color.accent_text,true).apply{gravity=android.view.Gravity.CENTER},LinearLayout.LayoutParams(dp(34),dp(54)));addView(to,LinearLayout.LayoutParams(0,dp(54),1f))}
-        currencyCard.addView(amount);currencyCard.addView(currencyRow)
-        val result=makeLabel("Masukkan mata uang lalu tekan Konversi",14f,R.color.text_primary,true)
-        currencyCard.addView(MaterialButton(this).apply{text="Konversi";isAllCaps=false;setOnClickListener{
-            val value=amount.text.toString().toDoubleOrNull();val base=from.text.toString().trim().uppercase();val target=to.text.toString().trim().uppercase()
-            if(value==null||base.length!=3||target.length!=3){result.text="Jumlah atau kode mata uang tidak valid"}else{result.text="Mengambil kurs…";Executors.newSingleThreadExecutor().execute{try{val conn=(URL("https://api.frankfurter.app/latest?from=$base&to=$target").openConnection() as HttpURLConnection).apply{connectTimeout=10000;readTimeout=10000};val body=conn.inputStream.bufferedReader().use{it.readText()};conn.disconnect();val rate=JSONObject(body).getJSONObject("rates").getDouble(target);val converted=value*rate;runOnUiThread{result.text="${String.format(Locale("id","ID"),"%,.2f",value)} $base = ${String.format(Locale("id","ID"),"%,.2f",converted)} $target\nKurs referensi: ${String.format(Locale.US,"%.6f",rate)}"}}catch(e:Exception){runOnUiThread{result.text="Kurs tidak tersedia. Periksa internet dan kode mata uang."}}}}
-        }},LinearLayout.LayoutParams(-1,dp(48)).apply{topMargin=dp(10)})
-        currencyCard.addView(result,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})
-        kitabDashboard.addView(currencyCard,LinearLayout.LayoutParams(-1,-2))
-        kitabDashboard.addView(makeLabel("Kalkulator mendukung operasi aritmetika dan tanda kurung. Konversi mata uang memakai kurs referensi online; bukan kurs transaksi bank.",10f,R.color.text_secondary),LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})
+        kitabDashboard.removeAllViews()
+        kitabDashboard.setPadding(dp(12), dp(8), dp(12), dp(18))
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        top.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "‹"; textSize = 23f; isAllCaps = false; minWidth = dp(44)
+            setOnClickListener { kitabDashboard.removeAllViews(); kitabDashboard.addView(createKitabDashboard()) }
+        }, LinearLayout.LayoutParams(dp(46), dp(44)))
+        top.addView(makeLabel("Kalkulator", 20f, R.color.text_primary, true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
+        root.addView(top)
+
+        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; background = roundedPanel(0xFF292526.toInt(), 28f); setPadding(dp(3), dp(3), dp(3), dp(3)) }
+        val tabNames = listOf("123  Angka", "ƒx  Ilmiah", "↔  Konversi")
+        fun renderMode(mode: Int) {
+            calculatorMode = mode
+            tabs.removeAllViews()
+            tabNames.forEachIndexed { index, label ->
+                val b = TextView(this).apply {
+                    text = label; textSize = 12f; gravity = android.view.Gravity.CENTER; setPadding(dp(5), dp(12), dp(5), dp(12))
+                    setTextColor(if (index == mode) 0xFF211B16.toInt() else 0xFFE8E1DA.toInt())
+                    background = if (index == mode) roundedPanel(0xFFE8D2BC.toInt(), 24f) else null
+                    isClickable = true; isFocusable = true; setOnClickListener { renderMode(index) }
+                }
+                tabs.addView(b, LinearLayout.LayoutParams(0, dp(44), 1f))
+            }
+            root.removeViews(2, root.childCount - 2)
+            if (mode == 2) buildUnitConverter(root) else buildKeypad(root, mode == 1)
+        }
+        root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14); bottomMargin = dp(12) })
+        kitabDashboard.addView(root, LinearLayout.LayoutParams(-1, -1))
+        renderMode(calculatorMode)
+    }
+
+    private fun roundedPanel(color: Int, radius: Float): GradientDrawable = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(radius.toInt()).toFloat()
+    }
+
+    private fun buildKeypad(root: LinearLayout, scientific: Boolean) {
+        val displayCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; background = roundedPanel(0xFF1D1A19.toInt(), 22f)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        val history = makeLabel("", 12f, R.color.text_secondary)
+        val display = makeLabel(if (calculatorExpression.isBlank()) "0" else calculatorExpression, 34f, R.color.text_primary, true).apply {
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL; maxLines = 2
+        }
+        displayCard.addView(history, LinearLayout.LayoutParams(-1, dp(22)))
+        displayCard.addView(display, LinearLayout.LayoutParams(-1, dp(76)))
+        root.addView(displayCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        if (scientific) {
+            val scientificRows = listOf(listOf("√", "π", "^", "!"), listOf("Rad/Deg", "sin", "cos", "tan"), listOf("Inv", "e", "ln", "log"))
+            scientificRows.forEach { row ->
+                val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                row.forEach { key -> line.addView(calcKey(key, true) {
+                    when (key) {
+                        "Rad/Deg" -> { calculatorDegrees = !calculatorDegrees; Toast.makeText(this, if (calculatorDegrees) "Mode derajat" else "Mode radian", Toast.LENGTH_SHORT).show() }
+                        "Inv" -> calculatorExpression += "inv("
+                        "π" -> calculatorExpression += "pi"
+                        "√" -> calculatorExpression += "sqrt("
+                        "e" -> calculatorExpression += "e"
+                        "!" -> calculatorExpression += "!"
+                        "^" -> calculatorExpression += "^"
+                        else -> calculatorExpression += "$key("
+                    }
+                    display.text = calculatorExpression.ifBlank { "0" }
+                }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) }) }
+                root.addView(line)
+            }
+        }
+        val rows = listOf(listOf("AC", "(", ")", "÷"), listOf("7", "8", "9", "×"), listOf("4", "5", "6", "−"), listOf("1", "2", "3", "+"), listOf("0", ",", "⌫", "="))
+        rows.forEach { row ->
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.forEach { key ->
+                line.addView(calcKey(key, key in listOf("AC", "÷", "×", "−", "+", "=")) {
+                    when (key) {
+                        "AC" -> calculatorExpression = ""
+                        "⌫" -> if (calculatorExpression.isNotEmpty()) calculatorExpression = calculatorExpression.dropLast(1)
+                        "=" -> try {
+                            val result = evaluateScientific(calculatorExpression, calculatorDegrees)
+                            history.text = calculatorExpression
+                            calculatorExpression = formatCalc(result)
+                        } catch (_: Exception) { Toast.makeText(this, "Periksa ekspresi perhitungan", Toast.LENGTH_SHORT).show() }
+                        else -> calculatorExpression += when (key) { "×" -> "*"; "÷" -> "/"; "−" -> "-"; "," -> "."; else -> key }
+                    }
+                    display.text = calculatorExpression.ifBlank { "0" }
+                }, LinearLayout.LayoutParams(0, dp(if (scientific) 54 else 62), 1f).apply { setMargins(dp(2), dp(3), dp(2), dp(3)) })
+            }
+            root.addView(line)
+        }
+    }
+
+    private fun calcKey(label: String, accent: Boolean, action: () -> Unit): TextView = TextView(this).apply {
+        text = label; textSize = if (label.length > 5) 12f else 21f; gravity = android.view.Gravity.CENTER
+        setTextColor(if (label == "=") 0xFF241A12.toInt() else 0xFFF3EDE7.toInt())
+        background = roundedPanel(when { label == "=" -> 0xFFE7C6A5.toInt(); accent -> 0xFF51443B.toInt(); else -> 0xFF302D2E.toInt() }, 22f)
+        isClickable = true; isFocusable = true; setOnClickListener { action() }
+    }
+
+    private fun buildUnitConverter(root: LinearLayout) {
+        val categories = linkedMapOf(
+            "Panjang" to listOf("m", "km", "cm", "mm", "ft", "in", "yd", "mi"),
+            "Berat" to listOf("kg", "g", "mg", "lb", "oz", "ton"),
+            "Suhu" to listOf("°C", "°F", "K"),
+            "Volume" to listOf("L", "mL", "m³", "gal", "cup"),
+            "Kecepatan" to listOf("m/s", "km/j", "mph", "knot"),
+            "Waktu" to listOf("detik", "menit", "jam", "hari", "minggu"),
+            "Luas" to listOf("m²", "km²", "cm²", "ha", "ft²"),
+            "Data" to listOf("B", "KB", "MB", "GB", "TB", "KiB", "MiB", "GiB"),
+            "Energi" to listOf("J", "kJ", "kal", "kkal", "kWh"),
+            "Tekanan" to listOf("Pa", "kPa", "bar", "atm", "psi"),
+            "Sudut" to listOf("deg", "rad", "grad"),
+            "Gaya" to listOf("N", "kN", "lbf", "kgf")
+        )
+        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = roundedPanel(0xFF211E1D.toInt(), 20f); setPadding(dp(14), dp(14), dp(14), dp(14)) }
+        card.addView(makeLabel("Pilih kategori konversi", 15f, R.color.text_primary, true))
+        val cat = android.widget.Spinner(this)
+        cat.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, categories.keys.toList())
+        card.addView(cat, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
+        val amount = EditText(this).apply { hint = "Masukkan nilai"; textSize = 23f; setText("1"); inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED; setTextColor(0xFFFFFFFF.toInt()) }
+        card.addView(amount, LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(12) })
+        val from = android.widget.Spinner(this); val to = android.widget.Spinner(this)
+        fun setUnits(index: Int) {
+            val units = categories.values.elementAt(index)
+            val adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, units)
+            from.adapter = adapter; to.adapter = adapter
+            if (units.size > 1) to.setSelection(1)
+        }
+        cat.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) = setUnits(position)
+        }
+        val unitRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        unitRow.addView(from, LinearLayout.LayoutParams(0, dp(52), 1f)); unitRow.addView(makeLabel("→", 20f, R.color.accent_text, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(dp(34), dp(52))); unitRow.addView(to, LinearLayout.LayoutParams(0, dp(52), 1f))
+        card.addView(unitRow)
+        val result = makeLabel("Hasil konversi akan tampil di sini", 18f, R.color.text_primary, true)
+        card.addView(MaterialButton(this).apply { text = "Konversi"; isAllCaps = false; setOnClickListener {
+            val value = amount.text.toString().toDoubleOrNull()
+            if (value == null) { result.text = "Masukkan angka yang valid"; return@setOnClickListener }
+            val category = cat.selectedItem.toString(); val a = from.selectedItem.toString(); val b = to.selectedItem.toString()
+            try { result.text = "${formatCalc(convertUnit(value, category, a, b))} $b" } catch (_: Exception) { result.text = "Konversi tidak tersedia" }
+        } }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(12) })
+        card.addView(result, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        root.addView(card, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun convertUnit(v: Double, category: String, from: String, to: String): Double {
+        if (from == to) return v
+        if (category == "Suhu") {
+            val c = when (from) { "°F" -> (v - 32) * 5 / 9; "K" -> v - 273.15; else -> v }
+            return when (to) { "°F" -> c * 9 / 5 + 32; "K" -> c + 273.15; else -> c }
+        }
+        val factors = mapOf(
+            "Panjang" to mapOf("m" to 1.0, "km" to 1000.0, "cm" to .01, "mm" to .001, "ft" to .3048, "in" to .0254, "yd" to .9144, "mi" to 1609.344),
+            "Berat" to mapOf("kg" to 1.0, "g" to .001, "mg" to .000001, "lb" to .45359237, "oz" to .0283495, "ton" to 1000.0),
+            "Volume" to mapOf("L" to 1.0, "mL" to .001, "m³" to 1000.0, "gal" to 3.78541, "cup" to .236588),
+            "Kecepatan" to mapOf("m/s" to 1.0, "km/j" to .2777778, "mph" to .44704, "knot" to .514444),
+            "Waktu" to mapOf("detik" to 1.0, "menit" to 60.0, "jam" to 3600.0, "hari" to 86400.0, "minggu" to 604800.0),
+            "Luas" to mapOf("m²" to 1.0, "km²" to 1e6, "cm²" to .0001, "ha" to 10000.0, "ft²" to .092903),
+            "Data" to mapOf("B" to 1.0, "KB" to 1000.0, "MB" to 1e6, "GB" to 1e9, "TB" to 1e12, "KiB" to 1024.0, "MiB" to 1048576.0, "GiB" to 1073741824.0),
+            "Energi" to mapOf("J" to 1.0, "kJ" to 1000.0, "kal" to 4.184, "kkal" to 4184.0, "kWh" to 3600000.0),
+            "Tekanan" to mapOf("Pa" to 1.0, "kPa" to 1000.0, "bar" to 100000.0, "atm" to 101325.0, "psi" to 6894.757),
+            "Sudut" to mapOf("deg" to 1.0, "rad" to 57.2957795, "grad" to .9),
+            "Gaya" to mapOf("N" to 1.0, "kN" to 1000.0, "lbf" to 4.44822, "kgf" to 9.80665)
+        )
+        val f = factors[category] ?: error("unsupported")
+        return v * (f[from] ?: error("unsupported")) / (f[to] ?: error("unsupported"))
+    }
+
+    private fun formatCalc(value: Double): String = if (!value.isFinite()) "Error" else if (value == value.toLong().toDouble()) value.toLong().toString() else String.format(Locale.US, "%.10f", value).trimEnd('0').trimEnd('.')
+
+    private fun evaluateScientific(source: String, degrees: Boolean): Double {
+        class Parser(private val s: String) {
+            private val tokens = Regex("(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[A-Za-z]+|[()+*/^!%,-]").findAll(s.replace(" ", "")).map { it.value }.toList()
+            private var p = 0
+            fun parse(): Double { require(tokens.isNotEmpty()); val x = expr(); require(p == tokens.size && x.isFinite()); return x }
+            private fun expr(): Double { var x = term(); while (p < tokens.size && tokens[p] in listOf("+", "-")) { val op=tokens[p++]; val y=term(); x=if(op=="+") x+y else x-y }; return x }
+            private fun term(): Double { var x = power(); while (p < tokens.size && tokens[p] in listOf("*", "/")) { val op=tokens[p++]; val y=power(); require(op!="/" || y!=0.0); x=if(op=="*") x*y else x/y }; return x }
+            private fun power(): Double { var x=unary(); if(p<tokens.size && tokens[p]=="^") { p++; x=x.pow(power()) }; return x }
+            private fun unary(): Double { if(p<tokens.size && tokens[p]=="-") { p++; return -unary() }; if(p<tokens.size && tokens[p]=="+") { p++; return unary() }; return postfix() }
+            private fun postfix(): Double { var x=primary(); while(p<tokens.size && tokens[p] in listOf("!", "%")) { val op=tokens[p++]; x=if(op=="%") x/100.0 else factorial(x) }; return x }
+            private fun primary(): Double {
+                require(p<tokens.size); val t=tokens[p++]
+                if(t=="(") { val x=expr(); require(p<tokens.size && tokens[p++]==")"); return x }
+                val n=t.toDoubleOrNull(); if(n!=null) return n
+                if(t=="pi") return Math.PI; if(t=="e") return Math.E
+                if(t=="inv") { require(p<tokens.size && tokens[p++]=="("); val x=expr(); require(p<tokens.size && tokens[p++]==")"); return 1.0/x }
+                require(p<tokens.size && tokens[p++]=="("); val x=expr(); require(p<tokens.size && tokens[p++]==")")
+                val angle=if(degrees) Math.toRadians(x) else x
+                return when(t) { "sqrt" -> kotlin.math.sqrt(x); "sin" -> kotlin.math.sin(angle); "cos" -> kotlin.math.cos(angle); "tan" -> kotlin.math.tan(angle); "ln" -> kotlin.math.ln(x); "log" -> kotlin.math.log10(x); else -> error("function") }
+            }
+            private fun factorial(x: Double): Double { require(x>=0 && x<=170 && x%1.0==0.0); var r=1.0; for(i in 2..x.toInt()) r*=i; return r }
+        }
+        return Parser(source.lowercase(Locale.ROOT)).parse()
     }
 
     private fun evaluateBasic(expression: String): Double {
