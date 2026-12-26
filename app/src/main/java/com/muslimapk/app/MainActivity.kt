@@ -1119,109 +1119,160 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createKitabDashboard(): LinearLayout {
-        val outer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(18), dp(16), dp(24))
+        val outer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(18), dp(16), dp(24)) }
+        outer.addView(makeLabel("Fitur lainnya", 20f, R.color.text_primary, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
+        val tiles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER }
+        fun addTile(symbol: String, name: String, click: () -> Unit) {
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER
+                isClickable = true; isFocusable = true; setOnClickListener { click() }
+                background = GradientDrawable().apply { setColor(ContextCompat.getColor(this@MainActivity, R.color.bg_card)); cornerRadius = dp(15).toFloat(); setStroke(dp(1), ContextCompat.getColor(this@MainActivity, R.color.border_color)) }
+                setPadding(dp(10), dp(12), dp(10), dp(10))
+            }
+            val icon = FrameLayout(this).apply {
+                background = GradientDrawable().apply { setColor(ContextCompat.getColor(this@MainActivity, R.color.accent_soft)); cornerRadius = dp(13).toFloat() }
+                addView(TextView(this@MainActivity).apply { text = symbol; textSize = 27f; gravity = android.view.Gravity.CENTER; setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_text)) }, FrameLayout.LayoutParams(dp(58), dp(58), android.view.Gravity.CENTER))
+            }
+            tile.addView(icon, LinearLayout.LayoutParams(dp(58), dp(58)))
+            tile.addView(makeLabel(name, 13f, R.color.text_primary, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            tiles.addView(tile, LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginEnd = dp(8) })
         }
-        outer.addView(makeLabel("Fitur lainnya", 20f, R.color.text_primary, true), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-        val calendarTile = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            background = cardBackground()
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { showCalendarPage() }
-        }
-        val icon = FrameLayout(this).apply {
-            background = GradientDrawable().apply { setColor(ContextCompat.getColor(this@MainActivity, R.color.accent_soft)); cornerRadius = dp(14).toFloat() }
-            addView(TextView(this@MainActivity).apply { text = "▦"; textSize = 29f; gravity = android.view.Gravity.CENTER; setTextColor(ContextCompat.getColor(this@MainActivity, R.color.accent_text)) }, FrameLayout.LayoutParams(dp(48), dp(48), android.view.Gravity.CENTER))
-        }
-        calendarTile.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
-        val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        labels.addView(makeLabel("Kalender", 15f, R.color.text_primary, true))
-        labels.addView(makeLabel("Kalender Masehi & Hijriah", 11f, R.color.text_secondary), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
-        calendarTile.addView(labels, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
-        calendarTile.addView(makeLabel("›", 24f, R.color.accent_text, true))
-        outer.addView(calendarTile, LinearLayout.LayoutParams(-1, -2))
+        addTile("▦", "Kalender") { showCalendarPage() }
+        addTile("＋", "Kalkulator") { showCalculatorPage() }
+        outer.addView(tiles, LinearLayout.LayoutParams(-1, -2))
         return outer
     }
 
     private var calendarMonth = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1) }
+    private val holidayNames = mapOf(
+        "2026-12-25" to "Hari Raya Natal", "2027-01-01" to "Tahun Baru Masehi",
+        "2027-05-01" to "Hari Buruh Internasional", "2027-06-01" to "Hari Lahir Pancasila",
+        "2027-08-17" to "Hari Kemerdekaan RI", "2027-12-25" to "Hari Raya Natal"
+    )
+    private val hijriMonthNames = arrayOf("Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir", "Rajab", "Syaban", "Ramadhan", "Syawal", "Dzulqa'dah", "Dzulhijjah")
 
     private fun showCalendarPage() {
-        kitabDashboard.removeAllViews()
-        kitabDashboard.setPadding(dp(16), dp(12), dp(16), dp(18))
+        kitabDashboard.removeAllViews(); kitabDashboard.setPadding(dp(14), dp(10), dp(14), dp(20))
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         val back = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = "‹ Kembali"; isAllCaps = false; textSize = 12f; setOnClickListener { kitabDashboard.removeAllViews(); kitabDashboard.addView(createKitabDashboard()) }
+            text = "‹"; isAllCaps = false; textSize = 23f; minWidth = dp(48); setPadding(0,0,0,0)
+            setOnClickListener { kitabDashboard.removeAllViews(); kitabDashboard.addView(createKitabDashboard()) }
         }
-        top.addView(back, LinearLayout.LayoutParams(-2, dp(42)))
-        top.addView(makeLabel("Kalender", 20f, R.color.text_primary, true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+        top.addView(back, LinearLayout.LayoutParams(dp(48), dp(46)))
+        top.addView(makeLabel("Kalender Masehi & Hijriah", 19f, R.color.text_primary, true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         kitabDashboard.addView(top, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-        val monthCard = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = cardBackground(); setPadding(dp(12), dp(14), dp(12), dp(14)) }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-        val prev = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "‹"; isAllCaps = false; minWidth = dp(42); setOnClickListener { calendarMonth.add(Calendar.MONTH, -1); showCalendarPage() } }
-        val next = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "›"; isAllCaps = false; minWidth = dp(42); setOnClickListener { calendarMonth.add(Calendar.MONTH, 1); showCalendarPage() } }
-        val monthName = SimpleDateFormat("MMMM yyyy", Locale("id", "ID")).format(calendarMonth.time)
-        val hijriMonth = IslamicCalendar().apply { timeInMillis = calendarMonth.timeInMillis }
-        val hMonths = arrayOf("Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir", "Rajab", "Syaban", "Ramadhan", "Syawal", "Dzulqa'dah", "Dzulhijjah")
-        val hMonthName = hMonths[hijriMonth.get(Calendar.MONTH).coerceIn(0, 11)]
-        val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER }
-        titleBox.addView(makeLabel(monthName, 17f, R.color.text_primary, true).apply { gravity = android.view.Gravity.CENTER })
-        titleBox.addView(makeLabel("$hMonthName ${hijriMonth.get(Calendar.YEAR)} H", 11f, R.color.accent_text, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
-        header.addView(prev, LinearLayout.LayoutParams(dp(44), dp(44)))
-        header.addView(titleBox, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(next, LinearLayout.LayoutParams(dp(44), dp(44)))
-        monthCard.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-        val weekdays = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
-        val weekHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        weekdays.forEachIndexed { i, day -> weekHead.addView(makeLabel(day, 10f, if (i == 4) R.color.accent_text else R.color.text_secondary, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(0, dp(30), 1f)) }
-        monthCard.addView(weekHead)
+
+        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = cardBackground(); setPadding(dp(10), dp(14), dp(10), dp(12)) }
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        fun monthButton(symbol: String, action: () -> Unit) = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = symbol; isAllCaps = false; textSize = 23f; minWidth = dp(46); setPadding(0,0,0,0); setOnClickListener { action() }
+        }
+        val prev = monthButton("‹") { calendarMonth.add(Calendar.MONTH, -1); showCalendarPage() }
+        val next = monthButton("›") { calendarMonth.add(Calendar.MONTH, 1); showCalendarPage() }
+        val hcal = IslamicCalendar().apply { timeInMillis = calendarMonth.timeInMillis }
+        val monthTitle = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER }
+        monthTitle.addView(makeLabel(SimpleDateFormat("MMMM yyyy", Locale("id", "ID")).format(calendarMonth.time), 20f, R.color.text_primary, true).apply { gravity = android.view.Gravity.CENTER })
+        monthTitle.addView(makeLabel("${hijriMonthNames[hcal.get(Calendar.MONTH).coerceIn(0,11)]} ${hcal.get(Calendar.YEAR)} H", 13f, R.color.accent_text, true).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(3) })
+        head.addView(prev, LinearLayout.LayoutParams(dp(48), dp(48)))
+        head.addView(monthTitle, LinearLayout.LayoutParams(0,-2,1f))
+        head.addView(next, LinearLayout.LayoutParams(dp(48), dp(48)))
+        card.addView(head, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(14) })
+
+        val week = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu").forEachIndexed { i, name ->
+            week.addView(makeLabel(name, 10f, if(i==4) 0xFF49A878.toInt() else R.color.text_secondary, true).apply { gravity = android.view.Gravity.CENTER; maxLines=1 }, LinearLayout.LayoutParams(0, dp(32), 1f))
+        }
+        card.addView(week)
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val first = calendarMonth.clone() as Calendar
         val offset = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7
         val maxDay = first.getActualMaximum(Calendar.DAY_OF_MONTH)
-        val cells = ((offset + maxDay + 6) / 7) * 7
+        val rows = ((offset + maxDay + 6) / 7)
         val today = Calendar.getInstance()
-        // Hari libur nasional + cuti bersama Indonesia 2027 (SKB 3 Menteri).
-        val holidays2027 = setOf("01-01", "01-05", "02-05", "02-06", "03-08", "03-09", "03-10", "03-11", "03-12", "03-15", "03-25", "03-26", "03-28", "05-01", "05-06", "05-17", "05-18", "05-19", "05-20", "06-01", "06-06", "08-15", "08-17", "12-24", "12-25", "12-26")
-        for (week in 0 until cells / 7) {
+        val pasaran = arrayOf("Legi", "Pahing", "Pon", "Wage", "Kliwon")
+        val anchor = Calendar.getInstance().apply { clear(); set(2000, Calendar.JANUARY, 1, 12, 0) }
+        for (r in 0 until rows) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            for (col in 0..6) {
-                val index = week * 7 + col
-                val day = index - offset + 1
-                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding(dp(1), dp(4), dp(1), dp(4)) }
+            for (c in 0..6) {
+                val day = r * 7 + c - offset + 1
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding(dp(1), dp(5), dp(1), dp(5)) }
                 if (day in 1..maxDay) {
-                    val date = (calendarMonth.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day); set(Calendar.HOUR_OF_DAY, 12) }
+                    val date = (calendarMonth.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, day); set(Calendar.HOUR_OF_DAY,12) }
                     val hijri = IslamicCalendar().apply { timeInMillis = date.timeInMillis }
-                    val hijriDay = hijri.get(Calendar.DAY_OF_MONTH)
-                    val holidayKey = String.format(Locale.ROOT, "%04d-%02d-%02d", date.get(Calendar.YEAR), date.get(Calendar.MONTH) + 1, day)
-                    val isToday = date.get(Calendar.YEAR) == today.get(Calendar.YEAR) && date.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
-                    val isHoliday = (date.get(Calendar.YEAR) == 2027 && holidays2027.contains(holidayKey.substring(5))) || holidayKey == "2026-12-25"
-                    val bg = when { isToday -> 0x33E5C477; isHoliday -> 0x22E05B5B; col == 4 -> 0x222FA56B; else -> android.graphics.Color.TRANSPARENT }
-                    cell.background = GradientDrawable().apply { setColor(bg); cornerRadius = dp(9).toFloat() }
-                    val dayColor = when { isToday -> 0xFFB88932.toInt(); isHoliday -> 0xFFD65C5C.toInt(); col == 4 -> 0xFF319565.toInt(); else -> ContextCompat.getColor(this@MainActivity, R.color.text_primary) }
-                    cell.addView(makeRawLabel(day.toString(), 13f, dayColor, true).apply { gravity = android.view.Gravity.CENTER })
-                    cell.addView(makeRawLabel(hijriDay.toString(), 9f, ContextCompat.getColor(this@MainActivity, R.color.text_secondary)).apply { gravity = android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+                    val key = String.format(Locale.ROOT, "%04d-%02d-%02d", date.get(Calendar.YEAR), date.get(Calendar.MONTH)+1, day)
+                    val isToday = date.get(Calendar.YEAR)==today.get(Calendar.YEAR) && date.get(Calendar.DAY_OF_YEAR)==today.get(Calendar.DAY_OF_YEAR)
+                    val isHoliday = holidayNames.containsKey(key)
+                    val delta = ((date.timeInMillis - anchor.timeInMillis) / 86400000L).toInt()
+                    val market = pasaran[((delta % 5) + 5) % 5]
+                    val bg = when { isToday -> 0x44E7C65F; isHoliday -> 0x33E35D63; c==4 -> 0x223BAA72; else -> 0x00000000 }
+                    cell.background = GradientDrawable().apply { setColor(bg); cornerRadius = dp(9).toFloat(); if(isToday) setStroke(dp(1), 0x88D6AC43.toInt()) }
+                    val color = when { isToday -> 0xFFE0B84F.toInt(); isHoliday -> 0xFFE36B70.toInt(); c==4 -> 0xFF45A979.toInt(); else -> ContextCompat.getColor(this@MainActivity,R.color.text_primary) }
+                    cell.addView(makeRawLabel(day.toString(), 19f, color, true).apply { gravity=android.view.Gravity.CENTER })
+                    cell.addView(makeRawLabel(market, 9f, if(c==4) 0xFF45A979.toInt() else ContextCompat.getColor(this@MainActivity,R.color.text_secondary), true).apply { gravity=android.view.Gravity.CENTER }, LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(2) })
+                    cell.addView(makeRawLabel("${hijri.get(Calendar.DAY_OF_MONTH)} ${hijriMonthNames[hijri.get(Calendar.MONTH).coerceIn(0,11)].take(3)}", 8f, ContextCompat.getColor(this@MainActivity,R.color.text_secondary)).apply { gravity=android.view.Gravity.CENTER; maxLines=1 }, LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(2) })
                 }
-                row.addView(cell, LinearLayout.LayoutParams(0, dp(54), 1f).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) })
+                row.addView(cell, LinearLayout.LayoutParams(0, dp(88), 1f).apply { setMargins(dp(1),dp(2),dp(1),dp(2)) })
             }
-            grid.addView(row, LinearLayout.LayoutParams(-1, -2))
+            grid.addView(row, LinearLayout.LayoutParams(-1,-2))
         }
-        monthCard.addView(grid)
-        val legend = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, 0) }
-        fun addLegend(color: Int, label: String) {
-            val dot = View(this).apply { background = GradientDrawable().apply { setColor(color); shape = GradientDrawable.OVAL } }
-            legend.addView(dot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(4) })
-            legend.addView(makeLabel(label, 9f, R.color.text_secondary), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(9) })
+        card.addView(grid)
+        val legend = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=android.view.Gravity.CENTER_VERTICAL; setPadding(0,dp(12),0,dp(5)) }
+        fun legendItem(color:Int,label:String) { val dot=View(this).apply { background=GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(color) } }; legend.addView(dot,LinearLayout.LayoutParams(dp(9),dp(9)).apply{marginEnd=dp(4)}); legend.addView(makeLabel(label,10f,R.color.text_secondary),LinearLayout.LayoutParams(-2,-2).apply{marginEnd=dp(12)}) }
+        legendItem(0xFF45A979.toInt(),"Jumat"); legendItem(0xFFE36B70.toInt(),"Libur"); legendItem(0xFFE0B84F.toInt(),"Hari ini")
+        card.addView(legend)
+        card.addView(makeLabel("Pasaran Jawa · Tanggal Hijriah", 10f, R.color.text_secondary))
+        kitabDashboard.addView(card, LinearLayout.LayoutParams(-1,-2))
+        val holidayTitle = makeLabel("Keterangan hari libur", 16f, R.color.text_primary, true)
+        kitabDashboard.addView(holidayTitle, LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(16); bottomMargin=dp(8) })
+        val monthHolidays = holidayNames.filterKeys { it.startsWith(String.format(Locale.ROOT,"%04d-%02d",calendarMonth.get(Calendar.YEAR),calendarMonth.get(Calendar.MONTH)+1)) }.toList().sortedBy { it.first }
+        if(monthHolidays.isEmpty()) kitabDashboard.addView(makeLabel("Tidak ada tanggal merah nasional yang tercatat untuk bulan ini.",12f,R.color.text_secondary))
+        monthHolidays.forEach { (key,name) ->
+            val parts=key.split("-"); val line=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=android.view.Gravity.CENTER_VERTICAL; background=cardBackground(); setPadding(dp(12),dp(10),dp(12),dp(10)) }
+            line.addView(makeLabel("${parts[2].toInt()} ${SimpleDateFormat("MMMM", Locale("id", "ID")).format(calendarMonth.time)}",13f,0xFFE36B70.toInt(),true),LinearLayout.LayoutParams(dp(112),-2))
+            line.addView(makeLabel(name,12f,R.color.text_primary),LinearLayout.LayoutParams(0,-2,1f))
+            kitabDashboard.addView(line,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(6)})
         }
-        addLegend(0x55319A68, "Jumat")
-        addLegend(0x44D65C5C, "Libur 2027")
-        addLegend(0x66E5C477, "Hari ini")
-        monthCard.addView(legend)
-        monthCard.addView(makeLabel("Angka kecil di bawah tanggal adalah tanggal Hijriah.", 9f, R.color.text_secondary), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
-        kitabDashboard.addView(monthCard, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun showCalculatorPage() {
+        kitabDashboard.removeAllViews(); kitabDashboard.setPadding(dp(16),dp(10),dp(16),dp(20))
+        val top=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
+        top.addView(MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply{text="‹";textSize=23f;isAllCaps=false;minWidth=dp(48);setOnClickListener{kitabDashboard.removeAllViews();kitabDashboard.addView(createKitabDashboard())}},LinearLayout.LayoutParams(dp(48),dp(46)))
+        top.addView(makeLabel("Kalkulator",20f,R.color.text_primary,true),LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(10)})
+        kitabDashboard.addView(top,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(12)})
+        val card=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=cardBackground();setPadding(dp(14),dp(14),dp(14),dp(14))}
+        val display=EditText(this).apply{hint="0";textSize=27f;gravity=android.view.Gravity.END;singleLine=true;inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED;setTextColor(ContextCompat.getColor(this@MainActivity,R.color.text_primary));setPadding(dp(8),dp(14),dp(8),dp(14))}
+        card.addView(display,LinearLayout.LayoutParams(-1,dp(72)))
+        val keys=listOf("C","( ",")","÷","7","8","9","×","4","5","6","−","1","2","3","+","⌫","0",".","=")
+        keys.chunked(4).forEach { group -> val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL};group.forEach{key->row.addView(MaterialButton(this@MainActivity).apply{text=key.trim();isAllCaps=false;textSize=18f;setOnClickListener{when(key){"C"->display.setText("");"⌫"->{val t=display.text.toString();if(t.isNotEmpty())display.setText(t.dropLast(1))};"="->{try{display.setText(evaluateBasic(display.text.toString()).toString())}catch(_:Exception){Toast.makeText(this@MainActivity,"Periksa kembali perhitungannya",Toast.LENGTH_SHORT).show()}};else->display.append(when(key){"×"->"*";"÷"->"/";"−"->"-";else->key.trim()})}}},LinearLayout.LayoutParams(0,dp(58),1f).apply{setMargins(dp(3),dp(3),dp(3),dp(3))})};card.addView(row)}
+        kitabDashboard.addView(card,LinearLayout.LayoutParams(-1,-2))
+        kitabDashboard.addView(makeLabel("Konversi mata uang",18f,R.color.text_primary,true),LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(18);bottomMargin=dp(8)})
+        val currencyCard=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=cardBackground();setPadding(dp(14),dp(14),dp(14),dp(14))}
+        val amount=EditText(this).apply{hint="Jumlah";inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL;setText("1")}
+        val from=EditText(this).apply{setText("USD");hint="Dari (contoh USD)";filters=arrayOf(android.text.InputFilter.LengthFilter(3));gravity=android.view.Gravity.CENTER}
+        val to=EditText(this).apply{setText("IDR");hint="Ke (contoh IDR)";filters=arrayOf(android.text.InputFilter.LengthFilter(3));gravity=android.view.Gravity.CENTER}
+        val currencyRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;addView(from,LinearLayout.LayoutParams(0,dp(54),1f));addView(makeLabel("→",18f,R.color.accent_text,true).apply{gravity=android.view.Gravity.CENTER},LinearLayout.LayoutParams(dp(34),dp(54)));addView(to,LinearLayout.LayoutParams(0,dp(54),1f))}
+        currencyCard.addView(amount);currencyCard.addView(currencyRow)
+        val result=makeLabel("Masukkan mata uang lalu tekan Konversi",14f,R.color.text_primary,true)
+        currencyCard.addView(MaterialButton(this).apply{text="Konversi";isAllCaps=false;setOnClickListener{
+            val value=amount.text.toString().toDoubleOrNull();val base=from.text.toString().trim().uppercase();val target=to.text.toString().trim().uppercase()
+            if(value==null||base.length!=3||target.length!=3){result.text="Jumlah atau kode mata uang tidak valid"}else{result.text="Mengambil kurs…";Executors.newSingleThreadExecutor().execute{try{val conn=(URL("https://api.frankfurter.app/latest?from=$base&to=$target").openConnection() as HttpURLConnection).apply{connectTimeout=10000;readTimeout=10000};val body=conn.inputStream.bufferedReader().use{it.readText()};conn.disconnect();val rate=JSONObject(body).getJSONObject("rates").getDouble(target);val converted=value*rate;runOnUiThread{result.text="${String.format(Locale("id","ID"),"%,.2f",value)} $base = ${String.format(Locale("id","ID"),"%,.2f",converted)} $target\nKurs referensi: ${String.format(Locale.US,"%.6f",rate)}"}}catch(e:Exception){runOnUiThread{result.text="Kurs tidak tersedia. Periksa internet dan kode mata uang."}}}}
+        }},LinearLayout.LayoutParams(-1,dp(48)).apply{topMargin=dp(10)})
+        currencyCard.addView(result,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})
+        kitabDashboard.addView(currencyCard,LinearLayout.LayoutParams(-1,-2))
+        kitabDashboard.addView(makeLabel("Kalkulator mendukung operasi aritmetika dan tanda kurung. Konversi mata uang memakai kurs referensi online; bukan kurs transaksi bank.",10f,R.color.text_secondary),LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})
+    }
+
+    private fun evaluateBasic(expression: String): Double {
+        class Parser(private val source: String) {
+            private val tokens = Regex("\\d+(?:\\.\\d+)?|[()+*/-]").findAll(source.replace(" ", "")).map { it.value }.toList()
+            private var pos = 0
+            fun parse(): Double { require(tokens.isNotEmpty()); val value = expression(); require(pos == tokens.size && value.isFinite()); return value }
+            private fun expression(): Double { var value = term(); while (pos < tokens.size && tokens[pos] in listOf("+", "-")) { val op=tokens[pos++]; val n=term(); value=if(op=="+") value+n else value-n }; return value }
+            private fun term(): Double { var value = factor(); while (pos < tokens.size && tokens[pos] in listOf("*", "/")) { val op=tokens[pos++]; val n=factor(); require(op!="/" || n!=0.0); value=if(op=="*") value*n else value/n }; return value }
+            private fun factor(): Double { if(pos<tokens.size && tokens[pos]=="-") { pos++; return -factor() }; if(pos<tokens.size && tokens[pos]=="(") { pos++; val v=expression(); require(pos<tokens.size && tokens[pos++]==")"); return v }; require(pos<tokens.size); return tokens[pos++].toDouble() }
+        }
+        return Parser(expression).parse()
     }
 
     private fun updateGreeting() {
