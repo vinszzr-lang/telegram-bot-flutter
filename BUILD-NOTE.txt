@@ -1,1 +1,1 @@
-VinzzXiters requires Android 7.0 (API 24) or newer because Shizuku API 13.1.5 declares minSdk 24. The app Gradle minSdk is set to 24 to match that dependency.\n
+Compile fix: Shizuku API/provider downgraded to 12.2.0, where the legacy public Shizuku.newProcess API is available; java.lang.Process is explicitly qualified to avoid collision with android.os.Process. Added AndroidX annotation dependency for the missing RestrictTo annotation type. App minSdk remains 24.\n

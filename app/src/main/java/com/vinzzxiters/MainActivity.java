@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
    runOnUiThread(this::connectShizuku);throw new Exception("VinzzXiters belum authorized. Setujui permintaan izin Shizuku, lalu aktifkan profil lagi.");
   }
   if(!Shizuku.pingBinder())throw new Exception("Service Shizuku belum aktif.");
-  Process p=Shizuku.newProcess(new String[]{"sh","-c",command},null,null);
+  java.lang.Process p=Shizuku.newProcess(new String[]{"sh","-c",command},null,null);
   ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=p.getInputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))>0)out.write(b,0,n);}
   int code=p.waitFor();String result=out.toString("UTF-8");
   if(code!=0)throw new Exception("Operasi gagal ("+code+"): "+result);
