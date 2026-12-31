@@ -1,0 +1,22 @@
+{
+  "profiles": [
+    {
+      "id": "holo",
+      "name": "HOLO",
+      "source": "1",
+      "destination": "/sdcard/Android/data/com.dts.freefireth"
+    },
+    {
+      "id": "flado",
+      "name": "SET FLADO ALOK AWAK",
+      "source": "2",
+      "destination": "/sdcard/Android/data/com.dts.freefireth"
+    },
+    {
+      "id": "naruto",
+      "name": "SET NARUTO ALOK AWAK",
+      "source": "3",
+      "destination": "/sdcard/Android/data/com.dts.freefireth"
+    }
+  ]
+}
