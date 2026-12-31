@@ -1,9 +1,15 @@
 package com.vinzzxiters;
 
-import android.app.*;
-import android.os.*;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.widget.*;
 import java.io.*;
@@ -12,148 +18,374 @@ import org.json.*;
 import rikka.shizuku.Shizuku;
 
 public class MainActivity extends Activity {
- private static final int REQ=100;
- private LinearLayout list;
- private TextView shizukuStatus;
- private JSONArray profiles;
- private final Map<String,Boolean> states=new HashMap<>();
- private final Map<String,Switch> switches=new HashMap<>();
- private final Shizuku.OnRequestPermissionResultListener permissionListener=(code,result)->{
-   if(code==REQ && result==PackageManager.PERMISSION_GRANTED) { Toast.makeText(this,"VinzzXiters berhasil di-authorize Shizuku.",Toast.LENGTH_LONG).show(); refreshShizukuStatus(); }
-   else Toast.makeText(this,"Izin Shizuku belum diberikan.",Toast.LENGTH_LONG).show();
- };
- private final Shizuku.OnBinderReceivedListener binderReceivedListener=this::refreshShizukuStatus;
- private final Shizuku.OnBinderDeadListener binderDeadListener=this::refreshShizukuStatus;
- @Override public void onCreate(Bundle b){super.onCreate(b); Shizuku.addRequestPermissionResultListener(permissionListener); Shizuku.addBinderReceivedListenerSticky(binderReceivedListener); Shizuku.addBinderDeadListener(binderDeadListener); buildUi(); loadConfig(); refreshShizukuStatus();}
- @Override protected void onResume(){super.onResume();refreshShizukuStatus();}
- @Override protected void onDestroy(){Shizuku.removeRequestPermissionResultListener(permissionListener); Shizuku.removeBinderReceivedListener(binderReceivedListener); Shizuku.removeBinderDeadListener(binderDeadListener); super.onDestroy();}
- private void buildUi(){
-  ScrollView sc=new ScrollView(this); LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding(22,30,22,24);page.setBackgroundColor(0xff101116);sc.addView(page);
-  TextView title=new TextView(this);title.setText("VinzzXiters");title.setTextSize(28);title.setTypeface(null,Typeface.BOLD);title.setTextColor(-1);page.addView(title);
-  TextView hint=new TextView(this);hint.setText("CONFIG-BASED FILE PROFILES");hint.setTextColor(0xffaeb3c2);hint.setPadding(0,5,0,20);page.addView(hint);
-  LinearLayout statusCard=new LinearLayout(this); statusCard.setOrientation(1); statusCard.setPadding(14,12,14,12); statusCard.setBackgroundColor(0xff222630); page.addView(statusCard);
-  shizukuStatus=new TextView(this); shizukuStatus.setTextColor(-1); shizukuStatus.setTextSize(14); statusCard.addView(shizukuStatus);
-  Button connect=new Button(this); connect.setText("CONNECT / AUTHORIZE SHIZUKU"); statusCard.addView(connect); connect.setOnClickListener(v->connectShizuku());
-  list=new LinearLayout(this);list.setOrientation(1);page.addView(list);
-  TextView foot=new TextView(this);foot.setText("\nIsi destination di config.json dengan path folder lengkap, misalnya /sdcard/Android/data/NAMA.PAKET/xxxxx. Tidak ada package contoh yang dipasang otomatis. Backup dibuat per profil sebelum file yang bentrok diganti.");foot.setTextColor(0xffb7bac4);foot.setTextSize(12);page.addView(foot);
-  setContentView(sc);
- }
- private void stageAssets() throws Exception {
-  File base=new File(getExternalFilesDir(null),"lib");
-  for(String d:new String[]{"1","2","3"}) copyAssetTree("lib/"+d,new File(base,d));
- }
- private void copyAssetTree(String asset,File target)throws Exception{
-  String[] children=getAssets().list(asset);
-  if(children==null || children.length==0){target.getParentFile().mkdirs();try(InputStream in=getAssets().open(asset);FileOutputStream out=new FileOutputStream(target)){byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);}return;}
-  target.mkdirs();
-  for(String child:children) copyAssetTree(asset+"/"+child,new File(target,child));
- }
- private void refreshShizukuStatus(){
-  runOnUiThread(()->{ if(shizukuStatus==null)return;
-   try { if(!Shizuku.pingBinder()) shizukuStatus.setText("STATUS: SHIZUKU BELUM AKTIF");
-    else if(Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED) shizukuStatus.setText("STATUS: TERHUBUNG • AUTHORIZED");
-    else shizukuStatus.setText("STATUS: SHIZUKU AKTIF • BELUM AUTHORIZED");
-   } catch(Throwable e){shizukuStatus.setText("STATUS: SHIZUKU TIDAK TERSEDIA");}
-  });
- }
- private void connectShizuku(){
-  try {
-   if(!Shizuku.pingBinder()){showError("Service Shizuku belum aktif. Jalankan service Shizuku terlebih dahulu.");refreshShizukuStatus();return;}
-   if(Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED){Toast.makeText(this,"VinzzXiters sudah authorized Shizuku.",Toast.LENGTH_SHORT).show();refreshShizukuStatus();return;}
-   if(Shizuku.isPreV11()){showError("Versi Shizuku terlalu lama. Perbarui Shizuku.");return;}
-   Shizuku.requestPermission(REQ);
-  }catch(Throwable e){showError("Gagal meminta izin Shizuku: "+e.getMessage());}
- }
- private void loadConfig(){
-  try { stageAssets(); } catch(Exception e) { showError("Gagal menyiapkan folder sumber: "+e.getMessage()); }
+    private static final int REQUEST_SHIZUKU = 100;
+    private static final int BG = 0xff07101f;
+    private static final int PANEL = 0xff111f35;
+    private static final int BLUE = 0xff2878e8;
+    private static final int MUTED = 0xff9aacc7;
 
-  try(InputStream in=getAssets().open("config.json");ByteArrayOutputStream out=new ByteArrayOutputStream()){
-   byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);
-   profiles=new JSONObject(out.toString("UTF-8")).getJSONArray("profiles");
-   for(int i=0;i<profiles.length();i++) addProfile(profiles.getJSONObject(i));
-  }catch(Exception e){showError("Config tidak valid: "+e.getMessage());}
- }
- private void addProfile(JSONObject p)throws Exception{
-  String id=p.getString("id"),name=p.getString("name"),src=p.getString("source"),dest=p.getString("destination");
-  LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(16,14,16,14);card.setBackgroundColor(0xff222630);
-  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=14;list.addView(card,cp);
-  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);card.addView(row);
-  TextView label=new TextView(this);label.setText(name+"\nFolder sumber: lib/"+src);label.setTextColor(-1);label.setTextSize(14);label.setTypeface(null,Typeface.BOLD);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-  Switch sw=new Switch(this);sw.setText("OFF");row.addView(sw);switches.put(id,sw);
-  TextView path=new TextView(this);path.setText("Tujuan: "+dest);path.setTextColor(0xffb7bac4);path.setTextSize(11);path.setPadding(0,10,0,0);card.addView(path);
-  sw.setOnCheckedChangeListener((v,on)->{
-   sw.setText(on?"ON":"OFF");
-   new Thread(()->{
-    try{
-     if(on) apply(id,src,dest); else restore(id,dest);
-     runOnUiThread(()->Toast.makeText(this,on?"Profil diterapkan":"Backup dipulihkan",Toast.LENGTH_LONG).show());
-    }catch(Exception ex){runOnUiThread(()->{sw.setOnCheckedChangeListener(null);sw.setChecked(!on);sw.setText(!on?"ON":"OFF");sw.setOnCheckedChangeListener((vv,checked)->toggle(sw,id,src,dest,checked));showError(ex.getMessage());});}
-   }).start();
-  });
- }
- private void toggle(Switch sw,String id,String src,String dest,boolean on){
-  sw.setText(on?"ON":"OFF");
-  new Thread(()->{try{if(on)apply(id,src,dest);else restore(id,dest);runOnUiThread(()->Toast.makeText(this,on?"Profil diterapkan":"Backup dipulihkan",Toast.LENGTH_LONG).show());}
-   catch(Exception e){runOnUiThread(()->{sw.setOnCheckedChangeListener(null);sw.setChecked(!on);sw.setText(!on?"ON":"OFF");sw.setOnCheckedChangeListener((v,c)->toggle(sw,id,src,dest,c));showError(e.getMessage());});}}).start();
- }
- private void apply(String id,String src,String dest)throws Exception{
-  validateDestination(dest);
-  if(!Shizuku.pingBinder())throw new Exception("Service Shizuku belum aktif.");
-  if(Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED){
-   runOnUiThread(this::connectShizuku);
-   throw new Exception("VinzzXiters belum authorized Shizuku. Setujui izin lalu coba lagi.");
-  }
-  File source=new File(getExternalFilesDir(null),"lib/"+src);
-  if(!source.isDirectory())throw new Exception("Folder sumber lib/"+src+" tidak ditemukan.");
-  String base=getExternalFilesDir(null).getAbsolutePath()+"/vinzz-backup/"+id;
-  String script="set -eu; SRC="+q(source.getAbsolutePath())+"; DST="+q(dest)+"; BK="+q(base)+"; " +
-   "mkdir -p \"$DST\" \"$BK\"; " +
-   "if [ ! -f \"$BK/.snapshot_done\" ]; then mkdir -p \"$BK/snapshot\"; cp -a \"$DST/.\" \"$BK/snapshot/\"; : > \"$BK/.snapshot_done\"; fi; " +
-   "find \"$SRC\" -type f -print > \"$BK/touched.list\"; " +
-   "while IFS= read -r f; do rel=${f#\"$SRC\"/}; target=\"$DST/$rel\"; mkdir -p \"$(dirname \"$target\")\"; cp -p \"$f\" \"$target\"; done < \"$BK/touched.list\"; " +
-   "echo VINZZ_SCAN_BACKUP_APPLY_OK";
-  runShizuku(script);
- }
- private void restore(String id,String dest)throws Exception{
-  validateDestination(dest);
-  if(!Shizuku.pingBinder())throw new Exception("Service Shizuku belum aktif.");
-  if(Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED){
-   runOnUiThread(this::connectShizuku);
-   throw new Exception("VinzzXiters belum authorized Shizuku.");
-  }
-  String base=getExternalFilesDir(null).getAbsolutePath()+"/vinzz-backup/"+id;
-  String script="set -eu; DST="+q(dest)+"; BK="+q(base)+"; " +
-   "[ -f \"$BK/.snapshot_done\" ] || { echo BACKUP_NOT_FOUND; exit 7; }; " +
-   "[ -f \"$BK/touched.list\" ] || { echo NO_TOUCHED_FILES; exit 8; }; " +
-   "while IFS= read -r rel; do [ -n \"$rel\" ] || continue; saved=\"$BK/snapshot/$rel\"; target=\"$DST/$rel\"; " +
-   "if [ -f \"$saved\" ]; then mkdir -p \"$(dirname \"$target\")\"; cp -p \"$saved\" \"$target\"; else rm -f \"$target\"; fi; " +
-   "done < \"$BK/touched.list\"; " +
-   "while IFS= read -r rel; do d=\"$DST/$(dirname \"$rel\")\"; while [ \"$d\" != \"$DST\" ] && [ \"$d\" != \".\" ]; do rmdir \"$d\" 2>/dev/null || break; d=$(dirname \"$d\"); done; done < \"$BK/touched.list\"; " +
-   "rm -rf \"$BK\"; echo VINZZ_RESTORED_CHANGED_FILES_ONLY";
-  runShizuku(script);
- }
- private void validateDestination(String dest)throws Exception{
-  if(dest==null || dest.trim().isEmpty())throw new Exception("Destination kosong. Isi path package lengkap di config.json.");
-  dest=dest.trim();
-  if(!(dest.startsWith("/sdcard/Android/data/") || dest.startsWith("/storage/emulated/0/Android/data/") ||
-       dest.startsWith("/sdcard/Android/obb/") || dest.startsWith("/storage/emulated/0/Android/obb/")))
-   throw new Exception("Destination harus berada di Android/data atau Android/obb.");
-  if(dest.contains("..") || dest.endsWith("/") || dest.contains("\n"))
-   throw new Exception("Destination config tidak valid. Jangan akhiri path dengan garis miring.");
- }
- private String q(String s){return "'"+s.replace("'","'\\''")+"'";}
- private void runShizuku(String command)throws Exception{
-  if(!Shizuku.pingBinder())throw new Exception("Service Shizuku belum aktif.");
-  if(Shizuku.isPreV11())throw new Exception("Shizuku versi lama tidak didukung.");
-  if(Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED){
-   if(Shizuku.shouldShowRequestPermissionRationale())throw new Exception("Buka Shizuku lalu izinkan VinzzXiters.");
-   runOnUiThread(this::connectShizuku);throw new Exception("VinzzXiters belum authorized. Setujui permintaan izin Shizuku, lalu aktifkan profil lagi.");
-  }
-  if(!Shizuku.pingBinder())throw new Exception("Service Shizuku belum aktif.");
-  java.lang.Process p=Shizuku.newProcess(new String[]{"sh","-c",command},null,null);
-  ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=p.getInputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))>0)out.write(b,0,n);}
-  int code=p.waitFor();String result=out.toString("UTF-8");
-  if(code!=0)throw new Exception("Operasi gagal ("+code+"): "+result);
- }
- private void showError(String s){new AlertDialog.Builder(this).setTitle("VinzzXiters").setMessage(s==null?"Terjadi kesalahan":s).setPositiveButton("OK",null).show();}
+    private String targetPackage = "com.vinzz.rorr";
+    private String targetDirectory;
+    private LinearLayout profileList;
+    private FrameLayout root;
+    private TextView shizukuStatus;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Map<String, Switch> profileSwitches = new HashMap<>();
+    private final Map<String, Boolean> busy = new HashMap<>();
+
+    private final Shizuku.OnRequestPermissionResultListener permissionListener = (code, result) -> {
+        if (code == REQUEST_SHIZUKU) {
+            refreshShizukuStatus();
+            showNotice(result == PackageManager.PERMISSION_GRANTED
+                    ? "Shizuku berhasil diizinkan" : "Izin Shizuku ditolak",
+                    result == PackageManager.PERMISSION_GRANTED);
+        }
+    };
+    private final Shizuku.OnBinderReceivedListener binderReceivedListener = this::refreshShizukuStatus;
+    private final Shizuku.OnBinderDeadListener binderDeadListener = this::refreshShizukuStatus;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        loadConfig();
+        Shizuku.addRequestPermissionResultListener(permissionListener);
+        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener);
+        Shizuku.addBinderDeadListener(binderDeadListener);
+        buildUi();
+        refreshShizukuStatus();
+        try {
+            stageAssets();
+            buildProfiles();
+        } catch (Exception e) {
+            showError("Gagal menyiapkan profil: " + e.getMessage());
+        }
+    }
+
+    @Override protected void onResume() { super.onResume(); refreshShizukuStatus(); }
+
+    @Override protected void onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(permissionListener);
+        Shizuku.removeBinderReceivedListener(binderReceivedListener);
+        Shizuku.removeBinderDeadListener(binderDeadListener);
+        super.onDestroy();
+    }
+
+    private void loadConfig() {
+        try (InputStream in = getAssets().open("config.json");
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int n;
+            while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+            JSONObject config = new JSONObject(out.toString("UTF-8"));
+            String pkg = config.optString("targetPackage", "com.vinzz.rorr").trim();
+            if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))
+                throw new Exception("targetPackage di config.json tidak valid.");
+            targetPackage = pkg;
+            targetDirectory = "/sdcard/Android/data/" + targetPackage;
+        } catch (Exception e) {
+            targetPackage = "com.vinzz.rorr";
+            targetDirectory = "/sdcard/Android/data/" + targetPackage;
+        }
+    }
+
+    private void buildUi() {
+        root = new FrameLayout(this);
+        root.setBackgroundColor(BG);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(22), dp(32), dp(22), dp(30));
+        scroll.addView(page);
+        root.addView(scroll);
+
+        TextView brand = text("VINZZXITERS  /  SHIZUKU", 11, 0xff78aaff, true);
+        brand.setLetterSpacing(.16f);
+        page.addView(brand);
+        TextView title = text("File Controller", 29, Color.WHITE, true);
+        LinearLayout.LayoutParams titleLp = lp(-1, -2);
+        titleLp.topMargin = dp(8);
+        page.addView(title, titleLp);
+        TextView subtitle = text("Manage file profiles with one tap", 13, MUTED, false);
+        LinearLayout.LayoutParams subLp = lp(-1, -2);
+        subLp.topMargin = dp(5); subLp.bottomMargin = dp(22);
+        page.addView(subtitle, subLp);
+
+        LinearLayout target = card();
+        page.addView(target);
+        target.addView(text("TARGET APPLICATION", 10, MUTED, true));
+        TextView packageName = text(targetPackage, 16, Color.WHITE, true);
+        LinearLayout.LayoutParams packageLp = lp(-1, -2);
+        packageLp.topMargin = dp(8); target.addView(packageName, packageLp);
+        TextView targetPath = text("Android / data / " + targetPackage, 11, MUTED, false);
+        LinearLayout.LayoutParams pathLp = lp(-1, -2);
+        pathLp.topMargin = dp(4); target.addView(targetPath, pathLp);
+
+        LinearLayout shizukuCard = card();
+        LinearLayout.LayoutParams scp = lp(-1, -2);
+        scp.topMargin = dp(13); page.addView(shizukuCard, scp);
+        shizukuStatus = text("Memeriksa Shizuku…", 13, Color.WHITE, true);
+        shizukuCard.addView(shizukuStatus);
+        Button connect = button("CONNECT SHIZUKU", BLUE);
+        LinearLayout.LayoutParams connectLp = lp(-1, dp(46));
+        connectLp.topMargin = dp(13); shizukuCard.addView(connect, connectLp);
+        connect.setOnClickListener(v -> connectShizuku());
+
+        TextView section = text("PROFILES", 11, MUTED, true);
+        section.setLetterSpacing(.14f);
+        LinearLayout.LayoutParams sectionLp = lp(-1, -2);
+        sectionLp.topMargin = dp(24); sectionLp.bottomMargin = dp(10);
+        page.addView(section, sectionLp);
+        profileList = new LinearLayout(this);
+        profileList.setOrientation(LinearLayout.VERTICAL);
+        page.addView(profileList);
+
+        Button open = button("OPEN TARGET APK", 0xff183b68);
+        LinearLayout.LayoutParams openLp = lp(-1, dp(50));
+        openLp.topMargin = dp(16); page.addView(open, openLp);
+        open.setOnClickListener(v -> openTargetApp());
+        TextView footer = text("Pilih satu profil untuk menerapkan file. Matikan kembali profil untuk memulihkan file yang berubah.", 11, MUTED, false);
+        LinearLayout.LayoutParams footLp = lp(-1, -2);
+        footLp.topMargin = dp(15); page.addView(footer, footLp);
+        setContentView(root);
+    }
+
+    private void buildProfiles() throws Exception {
+        profileList.removeAllViews();
+        try (InputStream in = getAssets().open("config.json");
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096]; int n;
+            while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+            JSONArray profiles = new JSONObject(out.toString("UTF-8")).getJSONArray("profiles");
+            for (int i = 0; i < profiles.length(); i++) addProfile(profiles.getJSONObject(i));
+        }
+    }
+
+    private void addProfile(JSONObject profile) throws Exception {
+        String id = profile.getString("id");
+        String name = profile.getString("name");
+        String source = profile.getString("source");
+        if (!source.matches("[123]")) throw new Exception("Source profil " + name + " harus 1, 2, atau 3.");
+
+        LinearLayout card = card();
+        LinearLayout.LayoutParams cardLp = lp(-1, -2);
+        cardLp.bottomMargin = dp(11);
+        profileList.addView(card, cardLp);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(row);
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        row.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+        info.addView(text(name, 14, Color.WHITE, true));
+        TextView folder = text("SOURCE  /  lib/" + source, 10, MUTED, true);
+        LinearLayout.LayoutParams folderLp = lp(-1, -2);
+        folderLp.topMargin = dp(5); info.addView(folder, folderLp);
+
+        Switch sw = new Switch(this);
+        sw.setText("OFF");
+        row.addView(sw);
+        profileSwitches.put(id, sw);
+        sw.setOnCheckedChangeListener((button, enabled) -> handleToggle(id, source, sw, enabled));
+    }
+
+    private void handleToggle(String id, String source, Switch sw, boolean enabled) {
+        if (Boolean.TRUE.equals(busy.get(id))) return;
+        busy.put(id, true);
+        sw.setEnabled(false);
+        sw.setText(enabled ? "ON" : "OFF");
+        new Thread(() -> {
+            try {
+                if (enabled) apply(id, source); else restore(id);
+                runOnUiThread(() -> showNotice(enabled ? "Profil berhasil diterapkan" : "Backup profil dipulihkan", enabled));
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    sw.setOnCheckedChangeListener(null);
+                    sw.setChecked(!enabled);
+                    sw.setText(!enabled ? "ON" : "OFF");
+                    sw.setOnCheckedChangeListener((button, checked) -> handleToggle(id, source, sw, checked));
+                    showError(e.getMessage());
+                });
+            } finally {
+                runOnUiThread(() -> {
+                    busy.put(id, false);
+                    sw.setEnabled(true);
+                });
+            }
+        }).start();
+    }
+
+    private void stageAssets() throws Exception {
+        File base = new File(getExternalFilesDir(null), "lib");
+        for (String folder : new String[]{"1", "2", "3"}) {
+            File target = new File(base, folder);
+            if (target.exists()) deleteTree(target);
+            copyAssetTree("lib/" + folder, target);
+        }
+    }
+
+    private void copyAssetTree(String asset, File target) throws Exception {
+        String[] children = getAssets().list(asset);
+        if (children == null || children.length == 0) {
+            File parent = target.getParentFile();
+            if (parent != null) parent.mkdirs();
+            try (InputStream in = getAssets().open(asset); FileOutputStream out = new FileOutputStream(target)) {
+                byte[] buffer = new byte[8192]; int n;
+                while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+            }
+            return;
+        }
+        target.mkdirs();
+        for (String child : children) copyAssetTree(asset + "/" + child, new File(target, child));
+    }
+
+    private void deleteTree(File file) {
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) for (File child : children) deleteTree(child);
+        }
+        file.delete();
+    }
+
+    private void apply(String id, String sourceFolder) throws Exception {
+        ensureShizuku();
+        File source = new File(getExternalFilesDir(null), "lib/" + sourceFolder);
+        if (!source.isDirectory()) throw new Exception("Folder lib/" + sourceFolder + " tidak ditemukan.");
+        String backup = new File(getExternalFilesDir(null), "vinzz-backup/" + id).getAbsolutePath();
+        String script = "set -eu; SRC=" + q(source.getAbsolutePath()) + "; DST=" + q(targetDirectory) + "; BK=" + q(backup) + "; " +
+            "mkdir -p \"$DST\" \"$BK\"; " +
+            "if [ ! -f \"$BK/.snapshot_done\" ]; then mkdir -p \"$BK/snapshot\"; cp -a \"$DST/.\" \"$BK/snapshot/\"; : > \"$BK/.snapshot_done\"; fi; " +
+            "find \"$SRC\" -type f ! -name '.keep' -print > \"$BK/touched.list\"; " +
+            "[ -s \"$BK/touched.list\" ] || { echo SOURCE_FOLDER_EMPTY; exit 9; }; " +
+            "while IFS= read -r f; do rel=${f#\"$SRC\"/}; target=\"$DST/$rel\"; mkdir -p \"$(dirname \"$target\")\"; cp -p \"$f\" \"$target\"; done < \"$BK/touched.list\"";
+        runShizuku(script);
+    }
+
+    private void restore(String id) throws Exception {
+        ensureShizuku();
+        String backup = new File(getExternalFilesDir(null), "vinzz-backup/" + id).getAbsolutePath();
+        String script = "set -eu; DST=" + q(targetDirectory) + "; BK=" + q(backup) + "; " +
+            "[ -f \"$BK/.snapshot_done\" ] || { echo BACKUP_NOT_FOUND; exit 7; }; " +
+            "[ -f \"$BK/touched.list\" ] || { echo NO_TOUCHED_FILES; exit 8; }; " +
+            "while IFS= read -r rel; do [ -n \"$rel\" ] || continue; saved=\"$BK/snapshot/$rel\"; target=\"$DST/$rel\"; " +
+            "if [ -f \"$saved\" ]; then mkdir -p \"$(dirname \"$target\")\"; cp -p \"$saved\" \"$target\"; else rm -f \"$target\"; fi; " +
+            "done < \"$BK/touched.list\"; rm -rf \"$BK\"";
+        runShizuku(script);
+    }
+
+    private void ensureShizuku() throws Exception {
+        if (!Shizuku.pingBinder()) throw new Exception("Service Shizuku belum aktif.");
+        if (Shizuku.isPreV11()) throw new Exception("Versi Shizuku terlalu lama. Perbarui Shizuku.");
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED)
+            throw new Exception("VinzzXiters belum mendapat izin Shizuku. Tekan CONNECT SHIZUKU lalu izinkan.");
+    }
+
+    private void connectShizuku() {
+        try {
+            if (!Shizuku.pingBinder()) {
+                showError("Service Shizuku belum aktif. Jalankan Shizuku terlebih dahulu.");
+                refreshShizukuStatus(); return;
+            }
+            if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                showNotice("Shizuku sudah authorized", true); refreshShizukuStatus(); return;
+            }
+            if (Shizuku.isPreV11()) { showError("Versi Shizuku terlalu lama. Perbarui Shizuku."); return; }
+            Shizuku.requestPermission(REQUEST_SHIZUKU);
+        } catch (Throwable e) { showError("Gagal menghubungkan Shizuku: " + e.getMessage()); }
+    }
+
+    private void refreshShizukuStatus() {
+        runOnUiThread(() -> {
+            if (shizukuStatus == null) return;
+            try {
+                if (!Shizuku.pingBinder()) shizukuStatus.setText("●  SHIZUKU BELUM AKTIF");
+                else if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED)
+                    shizukuStatus.setText("●  SHIZUKU TERHUBUNG • AUTHORIZED");
+                else shizukuStatus.setText("●  SHIZUKU AKTIF • BELUM AUTHORIZED");
+            } catch (Throwable e) { shizukuStatus.setText("●  SHIZUKU TIDAK TERSEDIA"); }
+        });
+    }
+
+    private void openTargetApp() {
+        Intent intent = getPackageManager().getLaunchIntentForPackage(targetPackage);
+        if (intent == null) { showNotice("APK " + targetPackage + " belum terpasang", false); return; }
+        startActivity(intent);
+    }
+
+    private void runShizuku(String command) throws Exception {
+        ensureShizuku();
+        java.lang.Process process = Shizuku.newProcess(new String[]{"sh", "-c", command}, null, null);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (InputStream in = process.getInputStream()) {
+            byte[] buffer = new byte[4096]; int n;
+            while ((n = in.read(buffer)) > 0) output.write(buffer, 0, n);
+        }
+        int code = process.waitFor();
+        String result = output.toString("UTF-8");
+        if (code != 0) throw new Exception("Operasi gagal (" + code + "): " + result);
+    }
+
+    private String q(String value) { return "'" + value.replace("'", "'\\''") + "'"; }
+
+    private LinearLayout card() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(15), dp(16), dp(15));
+        card.setBackground(round(PANEL, 17));
+        return card;
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value); view.setTextSize(size); view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
+    }
+
+    private Button button(String label, int color) {
+        Button button = new Button(this);
+        button.setText(label); button.setTextSize(12); button.setTextColor(Color.WHITE);
+        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        button.setAllCaps(false); button.setBackground(round(color, 13));
+        return button;
+    }
+
+    private GradientDrawable round(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color); drawable.setCornerRadius(dp(radius));
+        return drawable;
+    }
+
+    private LinearLayout.LayoutParams lp(int width, int height) {
+        return new LinearLayout.LayoutParams(width, height);
+    }
+
+    private int dp(int value) {
+        return (int)(value * getResources().getDisplayMetrics().density + .5f);
+    }
+
+    private void showNotice(String message, boolean success) {
+        if (root == null) return;
+        TextView toast = text(message, 13, Color.WHITE, true);
+        toast.setGravity(Gravity.CENTER_VERTICAL);
+        toast.setPadding(dp(17), dp(13), dp(17), dp(13));
+        toast.setBackground(round(success ? 0xff138653 : 0xffc0394b, 14));
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        params.setMargins(dp(18), 0, dp(18), dp(22));
+        root.addView(toast, params);
+        toast.setAlpha(0f); toast.setTranslationY(dp(14));
+        toast.animate().alpha(1f).translationY(0).setDuration(180).start();
+        handler.postDelayed(() -> {
+            if (toast.getParent() != null)
+                toast.animate().alpha(0f).translationY(dp(10)).setDuration(180)
+                    .withEndAction(() -> root.removeView(toast)).start();
+        }, 2300);
+    }
+
+    private void showError(String message) {
+        new AlertDialog.Builder(this).setTitle("VinzzXiters")
+            .setMessage(message == null ? "Terjadi kesalahan." : message)
+            .setPositiveButton("OK", null).show();
+    }
 }

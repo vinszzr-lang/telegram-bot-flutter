@@ -1,22 +1,29 @@
-# VinzzXiters Java
+# VinzzXiters
 
-## Destination
-Set each profile's destination in `app/src/main/assets/config.json`, for example:
-`/sdcard/Android/data/com.vinzz.rorr`
+## Config
+Edit `app/src/main/assets/config.json`:
 
-Do not add a trailing slash. Source files belong in `app/src/main/assets/lib/1`, `2`, and `3`.
+```json
+{
+  "targetPackage": "com.vinzz.rorr",
+  "profiles": [
+    { "id": "holo", "name": "HOLO", "source": "1" },
+    { "id": "flado", "name": "SET FLADO ALOK AWAK", "source": "2" },
+    { "id": "naruto", "name": "SET NARUTO ALOK AWAK", "source": "3" }
+  ]
+}
+```
 
-## Backup and restore behavior
-Before a profile first applies, the app uses Shizuku to copy the entire destination package folder, including nested folders and hidden files, into the app's app-specific external files area under `vinzz-backup/<profile-id>/snapshot`.
+`targetPackage` is the package name used both for the destination folder and OPEN TARGET APK. Each profile's `source` selects its matching folder under `app/src/main/assets/lib/`.
 
-It then applies the selected source files. The profile records which relative file paths it touched. When switched OFF, it restores only those touched paths from the snapshot. If a touched path did not exist before APPLY, that newly created file is removed. Other package files are left alone.
+## Source folders
+- `lib/1/` -> HOLO
+- `lib/2/` -> SET FLADO ALOK AWAK
+- `lib/3/` -> SET NARUTO ALOK AWAK
 
-The snapshot is created once per profile activation cycle and deleted after successful restore. Keep enough free storage for a full copy of the target package. Do not clear app data or uninstall VinzzXiters before restoring. Use one profile at a time; do not apply multiple profiles to the same destination simultaneously, because each profile's snapshot represents the destination state at its own first APPLY.
+Put the contents of each profile in its matching folder. Subfolder structure is preserved. Files with matching relative paths are overwritten; unrelated files in the destination are left untouched.
 
-## Shizuku
-1. Start Shizuku using a supported activation method.
-2. Open VinzzXiters and tap CONNECT / AUTHORIZE SHIZUKU.
-3. Approve the permission request in Shizuku.
-4. Confirm `TERHUBUNG • AUTHORIZED` before applying a profile.
+## Behavior
+Each profile has its own ON/OFF switch and backup snapshot. ON copies that profile's files directly into `/sdcard/Android/data/<targetPackage>/`. OFF restores only paths touched by that profile. Avoid enabling multiple profiles simultaneously if their files overlap, because each profile keeps its own snapshot.
 
-Shizuku authorization does not guarantee access on every Android version/device. Test with a non-critical package folder first.
+Start Shizuku, grant VinzzXiters permission, then use the profile switches. Build with the included GitHub Actions workflow.

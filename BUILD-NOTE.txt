@@ -1,1 +1,1 @@
-Compile fix: Shizuku API/provider downgraded to 12.2.0, where the legacy public Shizuku.newProcess API is available; java.lang.Process is explicitly qualified to avoid collision with android.os.Process. Added AndroidX annotation dependency for the missing RestrictTo annotation type. App minSdk remains 24.\n
+VinzzXiters profile-based Shizuku build. Configure targetPackage and profiles in app/src/main/assets/config.json. Source folders: app/src/main/assets/lib/1, lib/2, lib/3.
