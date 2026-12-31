@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
     private static final int MUTED = 0xff9aacc7;
 
     private String targetPackage = "com.vinzz.rorr";
-    private String targetDirectory;
+    private static final String targetDirectory = "/sdcard/Android/data";
     private LinearLayout profileList;
     private FrameLayout root;
     private TextView shizukuStatus;
@@ -82,10 +82,10 @@ public class MainActivity extends Activity {
             if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))
                 throw new Exception("targetPackage di config.json tidak valid.");
             targetPackage = pkg;
-            targetDirectory = "/sdcard/Android/data/" + targetPackage;
+            
         } catch (Exception e) {
             targetPackage = "com.vinzz.rorr";
-            targetDirectory = "/sdcard/Android/data/" + targetPackage;
+            
         }
     }
 
@@ -106,18 +106,18 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams titleLp = lp(-1, -2);
         titleLp.topMargin = dp(8);
         page.addView(title, titleLp);
-        TextView subtitle = text("Manage file profiles with one tap", 13, MUTED, false);
+        TextView subtitle = text("Apply files directly into Android/data", 13, MUTED, false);
         LinearLayout.LayoutParams subLp = lp(-1, -2);
         subLp.topMargin = dp(5); subLp.bottomMargin = dp(22);
         page.addView(subtitle, subLp);
 
         LinearLayout target = card();
         page.addView(target);
-        target.addView(text("TARGET APPLICATION", 10, MUTED, true));
+        target.addView(text("TARGET APK • OPEN ONLY", 10, MUTED, true));
         TextView packageName = text(targetPackage, 16, Color.WHITE, true);
         LinearLayout.LayoutParams packageLp = lp(-1, -2);
         packageLp.topMargin = dp(8); target.addView(packageName, packageLp);
-        TextView targetPath = text("Android / data / " + targetPackage, 11, MUTED, false);
+        TextView targetPath = text("Android / data  (ROOT)", 11, MUTED, false);
         LinearLayout.LayoutParams pathLp = lp(-1, -2);
         pathLp.topMargin = dp(4); target.addView(targetPath, pathLp);
 
@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams openLp = lp(-1, dp(50));
         openLp.topMargin = dp(16); page.addView(open, openLp);
         open.setOnClickListener(v -> openTargetApp());
-        TextView footer = text("Pilih satu profil untuk menerapkan file. Matikan kembali profil untuk memulihkan file yang berubah.", 11, MUTED, false);
+        TextView footer = text("File dari lib/1, lib/2, atau lib/3 ditempel langsung ke /sdcard/Android/data sesuai struktur folder sumber. File lama yang tertimpa akan dicadangkan sekali dan dipulihkan saat OFF; file baru akan dihapus saat OFF. Backup tetap tersimpan lokal.", 11, MUTED, false);
         LinearLayout.LayoutParams footLp = lp(-1, -2);
         footLp.topMargin = dp(15); page.addView(footer, footLp);
         setContentView(root);
@@ -253,12 +253,18 @@ public class MainActivity extends Activity {
         File source = new File(getExternalFilesDir(null), "lib/" + sourceFolder);
         if (!source.isDirectory()) throw new Exception("Folder lib/" + sourceFolder + " tidak ditemukan.");
         String backup = new File(getExternalFilesDir(null), "vinzz-backup/" + id).getAbsolutePath();
+
+        // Hanya file yang akan ditimpa yang dicadangkan. Backup disimpan permanen
+        // di penyimpanan aplikasi dan tidak dihapus saat profil dimatikan.
         String script = "set -eu; SRC=" + q(source.getAbsolutePath()) + "; DST=" + q(targetDirectory) + "; BK=" + q(backup) + "; " +
-            "mkdir -p \"$DST\" \"$BK\"; " +
-            "if [ ! -f \"$BK/.snapshot_done\" ]; then mkdir -p \"$BK/snapshot\"; cp -a \"$DST/.\" \"$BK/snapshot/\"; : > \"$BK/.snapshot_done\"; fi; " +
-            "find \"$SRC\" -type f ! -name '.keep' -print > \"$BK/touched.list\"; " +
-            "[ -s \"$BK/touched.list\" ] || { echo SOURCE_FOLDER_EMPTY; exit 9; }; " +
-            "while IFS= read -r f; do rel=${f#\"$SRC\"/}; target=\"$DST/$rel\"; mkdir -p \"$(dirname \"$target\")\"; cp -p \"$f\" \"$target\"; done < \"$BK/touched.list\"";
+            "mkdir -p \"$DST\" \"$BK/files\"; " +
+            "find \"$SRC\" -type f ! -name '.keep' | sed \"s#^$SRC/##\" > \"$BK/touched.list.tmp\"; " +
+            "[ -s \"$BK/touched.list.tmp\" ] || { echo SOURCE_FOLDER_EMPTY; exit 9; }; " +
+            "mv \"$BK/touched.list.tmp\" \"$BK/touched.list\"; " +
+            "while IFS= read -r rel; do [ -n \"$rel\" ] || continue; src=\"$SRC/$rel\"; dst=\"$DST/$rel\"; saved=\"$BK/files/$rel\"; " +
+            "if [ ! -f \"$saved\" ] && [ -f \"$dst\" ]; then mkdir -p \"$(dirname \"$saved\")\"; cp -p \"$dst\" \"$saved\"; fi; " +
+            "mkdir -p \"$(dirname \"$dst\")\"; cp -p \"$src\" \"$dst\"; " +
+            "done < \"$BK/touched.list\"";
         runShizuku(script);
     }
 
@@ -266,11 +272,10 @@ public class MainActivity extends Activity {
         ensureShizuku();
         String backup = new File(getExternalFilesDir(null), "vinzz-backup/" + id).getAbsolutePath();
         String script = "set -eu; DST=" + q(targetDirectory) + "; BK=" + q(backup) + "; " +
-            "[ -f \"$BK/.snapshot_done\" ] || { echo BACKUP_NOT_FOUND; exit 7; }; " +
-            "[ -f \"$BK/touched.list\" ] || { echo NO_TOUCHED_FILES; exit 8; }; " +
-            "while IFS= read -r rel; do [ -n \"$rel\" ] || continue; saved=\"$BK/snapshot/$rel\"; target=\"$DST/$rel\"; " +
+            "[ -f \"$BK/touched.list\" ] || { echo BACKUP_NOT_FOUND; exit 7; }; " +
+            "while IFS= read -r rel; do [ -n \"$rel\" ] || continue; saved=\"$BK/files/$rel\"; target=\"$DST/$rel\"; " +
             "if [ -f \"$saved\" ]; then mkdir -p \"$(dirname \"$target\")\"; cp -p \"$saved\" \"$target\"; else rm -f \"$target\"; fi; " +
-            "done < \"$BK/touched.list\"; rm -rf \"$BK\"";
+            "done < \"$BK/touched.list\"";
         runShizuku(script);
     }
 
