@@ -1,0 +1,1 @@
+VinzzXiters requires Android 7.0 (API 24) or newer because Shizuku API 13.1.5 declares minSdk 24. The app Gradle minSdk is set to 24 to match that dependency.\n
